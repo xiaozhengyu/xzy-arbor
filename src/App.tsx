@@ -743,12 +743,15 @@ export function App() {
             }}
           >
             <svg className="edges" width={layout.width} height={layout.height}>
-              {layout.edges.map((edge) => (
-                <path
-                  key={edge.id}
-                  d={`M ${edge.fromX} ${edge.fromY} C ${edge.fromX + 72} ${edge.fromY}, ${edge.toX - 72} ${edge.toY}, ${edge.toX} ${edge.toY}`}
-                />
-              ))}
+              {layout.edges.map((edge) => {
+                const midX = (edge.fromX + edge.toX) / 2;
+                return (
+                  <path
+                    key={edge.id}
+                    d={`M ${edge.fromX} ${edge.fromY} L ${midX} ${edge.fromY} L ${midX} ${edge.toY} L ${edge.toX} ${edge.toY}`}
+                  />
+                );
+              })}
             </svg>
             {layout.nodes.map((layoutNode) => {
               const node = layoutNode.node;
@@ -776,19 +779,6 @@ export function App() {
                   onPointerUp={handleNodePointerUp}
                   onPointerCancel={handleNodePointerCancel}
                 >
-                  {node.children.length > 0 && (
-                    <button
-                      type="button"
-                      className="collapse-button"
-                      onPointerDown={(event) => event.stopPropagation()}
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        handleToggleCollapse(node.id);
-                      }}
-                    >
-                      {node.collapsed ? '+' : '-'}
-                    </button>
-                  )}
                   {editing ? (
                     <input
                       className="node-editor"
@@ -855,6 +845,32 @@ export function App() {
                     </button>
                   )}
                 </div>
+              );
+            })}
+            {layout.nodes.map((layoutNode) => {
+              const node = layoutNode.node;
+              if (node.children.length === 0) {
+                return null;
+              }
+
+              return (
+                <button
+                  key={`collapse-${node.id}`}
+                  type="button"
+                  className="collapse-button"
+                  aria-label={node.collapsed ? '展开分支' : '折叠分支'}
+                  style={{
+                    left: layoutNode.x + layoutNode.width + 12,
+                    top: layoutNode.y + layoutNode.height / 2,
+                  }}
+                  onPointerDown={(event) => event.stopPropagation()}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    handleToggleCollapse(node.id);
+                  }}
+                >
+                  {node.collapsed ? '+' : '-'}
+                </button>
               );
             })}
           </div>
