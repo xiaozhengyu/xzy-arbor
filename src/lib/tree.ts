@@ -96,6 +96,14 @@ export function toggleNodeCollapsed(document: MindMapDocument, nodeId: string): 
   return updateNode(document, nodeId, (node) => ({ ...node, collapsed: !node.collapsed }));
 }
 
+export function expandAllNodes(document: MindMapDocument): MindMapDocument {
+  return { ...document, root: updateNodeCollapse(document.root, false) };
+}
+
+export function collapseAllNodes(document: MindMapDocument): MindMapDocument {
+  return { ...document, root: updateNodeCollapse(document.root, false, true) };
+}
+
 export function updateViewport(document: MindMapDocument, viewport: Viewport): MindMapDocument {
   return { ...document, viewport };
 }
@@ -163,6 +171,14 @@ export function validateMindMapDocument(value: unknown): MindMapDocument {
   }
 
   return value as MindMapDocument;
+}
+
+function updateNodeCollapse(node: MindMapNode, collapsed: boolean, collapseDescendants = false): MindMapNode {
+  return {
+    ...node,
+    collapsed,
+    children: node.children.map((child) => updateNodeCollapse(child, collapseDescendants ? true : collapsed, collapseDescendants)),
+  };
 }
 
 function updateNode(

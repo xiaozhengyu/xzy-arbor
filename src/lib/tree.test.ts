@@ -3,8 +3,10 @@ import {
   ROOT_ID,
   addChild,
   addSiblingAfter,
+  collapseAllNodes,
   createNode,
   deleteNode,
+  expandAllNodes,
   findNode,
   moveNode,
   parseMindMapDocument,
@@ -94,6 +96,46 @@ describe('tree operations', () => {
       note: 'Note',
       collapsed: true,
     });
+  });
+
+  it('expands all nodes', () => {
+    let document = createTestDocument();
+    document = toggleNodeCollapsed(document, ROOT_ID);
+    document = toggleNodeCollapsed(document, 'a');
+    document = toggleNodeCollapsed(document, 'a1');
+
+    const expanded = expandAllNodes(document);
+
+    expect(expanded.root.collapsed).toBe(false);
+    expect(findNode(expanded.root, 'a')?.collapsed).toBe(false);
+    expect(findNode(expanded.root, 'a1')?.collapsed).toBe(false);
+    expect(findNode(expanded.root, 'b')?.collapsed).toBe(false);
+  });
+
+  it('collapses all non-root nodes', () => {
+    const document = collapseAllNodes(createTestDocument());
+
+    expect(document.root.collapsed).toBe(false);
+    expect(findNode(document.root, 'a')?.collapsed).toBe(true);
+    expect(findNode(document.root, 'a1')?.collapsed).toBe(true);
+    expect(findNode(document.root, 'b')?.collapsed).toBe(true);
+  });
+
+  it('safely expands and collapses a root-only document', () => {
+    const document: MindMapDocument = {
+      version: 1,
+      root: {
+        id: ROOT_ID,
+        text: 'Root',
+        note: '',
+        collapsed: true,
+        children: [],
+      },
+      viewport: { x: 0, y: 0, zoom: 1 },
+    };
+
+    expect(expandAllNodes(document).root.collapsed).toBe(false);
+    expect(collapseAllNodes(document).root.collapsed).toBe(false);
   });
 });
 

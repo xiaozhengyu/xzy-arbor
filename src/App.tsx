@@ -27,9 +27,11 @@ import {
   ROOT_ID,
   addChild,
   addSiblingAfter,
+  collapseAllNodes,
   createDefaultDocument,
   createNode,
   deleteNode,
+  expandAllNodes,
   findNode,
   moveNode,
   toggleNodeCollapsed,
@@ -472,6 +474,16 @@ export function App() {
     updateDocument(toggleNodeCollapsed(mindMap, nodeId));
   }
 
+  function handleExpandAll() {
+    updateDocument(expandAllNodes(mindMap));
+    updateStatus('已展开全部节点');
+  }
+
+  function handleCollapseAll() {
+    updateDocument(collapseAllNodes(mindMap));
+    updateStatus('已折叠全部分支');
+  }
+
   function handleNoteChange(note: string) {
     updateDocument(updateNodeNote(mindMap, selectedNode.id, note));
   }
@@ -628,6 +640,8 @@ export function App() {
         <div className="toolbar-actions">
           <button type="button" onClick={handleUndo} disabled={history.past.length === 0}>撤销</button>
           <button type="button" onClick={handleRedo} disabled={history.future.length === 0}>重做</button>
+          <button type="button" onClick={handleExpandAll}>展开全部</button>
+          <button type="button" onClick={handleCollapseAll}>折叠全部</button>
           <button type="button" onClick={handleNew}>新建</button>
           <button type="button" onClick={handleOpen}>打开</button>
           <div className="recent-files-menu">
