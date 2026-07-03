@@ -59,6 +59,8 @@ export function App() {
   const [recentFiles, setRecentFiles] = useState<RecentFileEntry[]>(() => loadRecentFiles());
   const [recentFilesOpen, setRecentFilesOpen] = useState(false);
   const [status, setStatus] = useState('就绪');
+  const [ctrlPressed, setCtrlPressed] = useState(false);
+  const [panning, setPanning] = useState(false);
   const [dropPreview, setDropPreview] = useState<DropPreview | null>(null);
   const [pendingAction, setPendingAction] = useState<PendingDocumentAction | null>(null);
   const dirtyRef = useRef(dirty);
@@ -127,6 +129,34 @@ export function App() {
       }
     };
   }, [dirty]);
+
+  useEffect(() => {
+    function handleModifierKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Control') {
+        setCtrlPressed(true);
+      }
+    }
+
+    function handleModifierKeyUp(event: KeyboardEvent) {
+      if (event.key === 'Control') {
+        setCtrlPressed(false);
+      }
+    }
+
+    function handleWindowBlur() {
+      setCtrlPressed(false);
+      setPanning(false);
+    }
+
+    window.addEventListener('keydown', handleModifierKeyDown);
+    window.addEventListener('keyup', handleModifierKeyUp);
+    window.addEventListener('blur', handleWindowBlur);
+    return () => {
+      window.removeEventListener('keydown', handleModifierKeyDown);
+      window.removeEventListener('keyup', handleModifierKeyUp);
+      window.removeEventListener('blur', handleWindowBlur);
+    };
+  }, []);
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
@@ -615,7 +645,16 @@ export function App() {
   }
 
   function handleCanvasPointerDown(event: React.PointerEvent<HTMLDivElement>) {
-    if (event.target !== event.currentTarget) {
+    if (!event.ctrlKey) {
+      return;
+    }
+
+    const target = event.target as HTMLElement | SVGElement;
+    if (
+      target !== event.currentTarget &&
+      !target.closest('.map-content') &&
+      !target.closest('.edges')
+    ) {
       return;
     }
 
@@ -624,6 +663,7 @@ export function App() {
       startY: event.clientY,
       viewport: mindMap.viewport,
     };
+    setPanning(true);
     event.currentTarget.setPointerCapture(event.pointerId);
   }
 
@@ -645,6 +685,7 @@ export function App() {
 
   function handleCanvasPointerUp(event: React.PointerEvent<HTMLDivElement>) {
     panningRef.current = null;
+    setPanning(false);
     if (event.currentTarget.hasPointerCapture(event.pointerId)) {
       event.currentTarget.releasePointerCapture(event.pointerId);
     }
@@ -720,14 +761,14 @@ export function App() {
 
       <main className="workspace">
         <section
-          className="mindmap-canvas"
+          className={`mindmap-canvas${ctrlPressed ? ' ctrl-pan-ready' : ''}${panning ? ' panning' : ''}`}
           onPointerDown={handleCanvasPointerDown}
           onPointerMove={handleCanvasPointerMove}
           onPointerUp={handleCanvasPointerUp}
           onWheel={handleWheel}
         >
           <div className="canvas-help">
-            Enter 同级 · Tab 子级 · Delete 删除 · 拖拽节点调整结构
+            Enter 同级 · Tab 子级 · Delete 删除 · Ctrl + 拖拽画布平移
           </div>
           <div className="zoom-controls">
             <button type="button" onClick={() => handleZoom(-zoomStep)}>-</button>

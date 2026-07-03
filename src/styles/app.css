@@ -167,13 +167,16 @@ button:disabled:hover {
 .mindmap-canvas {
   position: relative;
   overflow: hidden;
-  cursor: grab;
   background-color: #f8fafc;
   background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
   background-size: 24px 24px;
 }
 
-.mindmap-canvas:active {
+.mindmap-canvas.ctrl-pan-ready {
+  cursor: grab;
+}
+
+.mindmap-canvas.panning {
   cursor: grabbing;
 }
 
