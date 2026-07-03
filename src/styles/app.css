@@ -340,7 +340,7 @@ button:disabled:hover {
   position: absolute;
   z-index: 4;
   display: grid;
-  width: 22px;
+  min-width: 22px;
   height: 22px;
   place-items: center;
   border: 2px solid white;
@@ -350,7 +350,7 @@ button:disabled:hover {
   color: #0f172a;
   font-weight: 700;
   line-height: 1;
-  padding: 0;
+  padding: 0 6px;
   transform: translateY(-50%);
 }
 
@@ -373,17 +373,6 @@ button:disabled:hover {
   outline: none;
 }
 
-.hidden-count {
-  display: grid;
-  min-width: 22px;
-  height: 22px;
-  place-items: center;
-  border-radius: 999px;
-  background: #f97316;
-  color: white;
-  font-size: 12px;
-  font-weight: 700;
-}
 
 .note-dot {
   width: 8px;

@@ -841,9 +841,8 @@ export function App() {
                   ) : (
                     <span className="node-text">{node.text}</span>
                   )}
-                  {layoutNode.hiddenCount > 0 && <span className="hidden-count">{layoutNode.hiddenCount}</span>}
                   {node.note && <span className="note-dot" title="有备注" />}
-                  {!editing && (
+                  {!editing && !node.collapsed && (
                     <button
                       type="button"
                       className="quick-create-button quick-create-child"
@@ -910,7 +909,7 @@ export function App() {
                     handleToggleCollapse(node.id);
                   }}
                 >
-                  {node.collapsed ? '+' : '-'}
+                  {node.collapsed ? layoutNode.hiddenCount : '-'}
                 </button>
               );
             })}

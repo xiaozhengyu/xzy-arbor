@@ -18,7 +18,7 @@
 2. 在 `tree.ts` 中新增前置同级插入纯函数，复用现有 `insertSibling(..., 'before')` 能力。
 3. 在 `App.tsx` 中新增 `handleAddSiblingBeforeFromButton(nodeId: string)` 和 `handleAddSiblingFromButton(nodeId: string)`，创建默认节点、插入为同级节点、选中新节点，并更新状态栏。
 4. 确保三个处理函数不会调用 `startEditing()`，创建后保持非编辑状态。
-5. 在每个节点的 JSX 中渲染右侧子节点按钮，非根节点额外渲染上部和底部同级按钮。
+5. 在未折叠节点的 JSX 中渲染右侧子节点按钮，非根节点额外渲染上部和底部同级按钮。
 5. 通过 CSS 将按钮作为右侧/底部热区，仅在鼠标悬停或聚焦时显示。
 6. 为按钮点击事件调用 `stopPropagation()`，避免干扰节点选择、拖拽和双击编辑。
 7. 在 `app.css` 中为按钮添加绝对定位、圆形尺寸、hover 状态和根节点适配样式。
