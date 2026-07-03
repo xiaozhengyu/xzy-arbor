@@ -780,6 +780,7 @@ export function App() {
                     <button
                       type="button"
                       className="collapse-button"
+                      onPointerDown={(event) => event.stopPropagation()}
                       onClick={(event) => {
                         event.stopPropagation();
                         handleToggleCollapse(node.id);

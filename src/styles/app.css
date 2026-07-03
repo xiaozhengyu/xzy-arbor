@@ -334,6 +334,8 @@ button:disabled:hover {
 }
 
 .collapse-button {
+  position: relative;
+  z-index: 3;
   display: grid;
   flex: 0 0 auto;
   width: 22px;
