@@ -57,6 +57,19 @@ export function addChild(document: MindMapDocument, parentId: string, node = cre
   }));
 }
 
+export function addSiblingBefore(document: MindMapDocument, siblingId: string, node = createNode()): MindMapDocument {
+  if (siblingId === ROOT_ID) {
+    return document;
+  }
+
+  const result = insertSibling(document.root, siblingId, node, 'before');
+  if (!result.changed) {
+    return document;
+  }
+
+  return { ...document, root: result.node };
+}
+
 export function addSiblingAfter(document: MindMapDocument, siblingId: string, node = createNode()): MindMapDocument {
   if (siblingId === ROOT_ID) {
     return addChild(document, ROOT_ID, node);

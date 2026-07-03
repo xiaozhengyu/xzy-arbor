@@ -275,6 +275,64 @@ button:disabled:hover {
   box-shadow: inset 0 -4px 0 #2563eb, 0 12px 28px rgba(15, 23, 42, 0.1);
 }
 
+.quick-create-button {
+  position: absolute;
+  z-index: 2;
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border: 2px solid white;
+  border-radius: 999px;
+  background: #f97316;
+  box-shadow: 0 8px 18px rgba(15, 23, 42, 0.18);
+  color: white;
+  font-weight: 700;
+  line-height: 1;
+  opacity: 0;
+  padding: 0;
+  transition: opacity 120ms ease, background 120ms ease, transform 120ms ease;
+}
+
+.quick-create-button:hover,
+.quick-create-button:focus-visible {
+  background: #ea580c;
+  opacity: 1;
+}
+
+.quick-create-child {
+  right: -18px;
+  top: 50%;
+  transform: translateY(-50%) scale(0.92);
+}
+
+.quick-create-child:hover,
+.quick-create-child:focus-visible {
+  transform: translateY(-50%) scale(1);
+}
+
+.quick-create-sibling-before {
+  left: 50%;
+  top: -18px;
+  transform: translateX(-50%) scale(0.92);
+}
+
+.quick-create-sibling-before:hover,
+.quick-create-sibling-before:focus-visible {
+  transform: translateX(-50%) scale(1);
+}
+
+.quick-create-sibling-after {
+  bottom: -18px;
+  left: 50%;
+  transform: translateX(-50%) scale(0.92);
+}
+
+.quick-create-sibling-after:hover,
+.quick-create-sibling-after:focus-visible {
+  transform: translateX(-50%) scale(1);
+}
+
 .collapse-button {
   display: grid;
   flex: 0 0 auto;

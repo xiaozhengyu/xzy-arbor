@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   ROOT_ID,
   addChild,
+  addSiblingBefore,
   addSiblingAfter,
   collapseAllNodes,
   createNode,
@@ -46,6 +47,12 @@ describe('tree operations', () => {
     const document = addChild(createTestDocument(), 'b', createNode('B1', 'b1'));
 
     expect(findNode(document.root, 'b')?.children[0].id).toBe('b1');
+  });
+
+  it('adds a sibling before the selected node', () => {
+    const document = addSiblingBefore(createTestDocument(), 'b', createNode('C', 'c'));
+
+    expect(document.root.children.map((node) => node.id)).toEqual(['a', 'c', 'b']);
   });
 
   it('adds a sibling after the selected node', () => {

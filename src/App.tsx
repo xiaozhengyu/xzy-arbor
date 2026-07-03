@@ -26,6 +26,7 @@ import {
 import {
   ROOT_ID,
   addChild,
+  addSiblingBefore,
   addSiblingAfter,
   collapseAllNodes,
   createDefaultDocument,
@@ -470,6 +471,41 @@ export function App() {
     }
   }
 
+  function handleAddChildFromButton(nodeId: string) {
+    const node = createNode();
+    updateDocument(addChild(mindMap, nodeId, node));
+    setSelectedId(node.id);
+    setEditingNodeId(null);
+    setEditingText('');
+    updateStatus('已添加子节点');
+  }
+
+  function handleAddSiblingBeforeFromButton(nodeId: string) {
+    if (nodeId === ROOT_ID) {
+      return;
+    }
+
+    const node = createNode();
+    updateDocument(addSiblingBefore(mindMap, nodeId, node));
+    setSelectedId(node.id);
+    setEditingNodeId(null);
+    setEditingText('');
+    updateStatus('已在前面添加同级节点');
+  }
+
+  function handleAddSiblingFromButton(nodeId: string) {
+    if (nodeId === ROOT_ID) {
+      return;
+    }
+
+    const node = createNode();
+    updateDocument(addSiblingAfter(mindMap, nodeId, node));
+    setSelectedId(node.id);
+    setEditingNodeId(null);
+    setEditingText('');
+    updateStatus('已在后面添加同级节点');
+  }
+
   function handleToggleCollapse(nodeId: string) {
     updateDocument(toggleNodeCollapsed(mindMap, nodeId));
   }
@@ -775,6 +811,48 @@ export function App() {
                   )}
                   {layoutNode.hiddenCount > 0 && <span className="hidden-count">{layoutNode.hiddenCount}</span>}
                   {node.note && <span className="note-dot" title="有备注" />}
+                  {!editing && (
+                    <button
+                      type="button"
+                      className="quick-create-button quick-create-child"
+                      aria-label="添加子节点"
+                      onPointerDown={(event) => event.stopPropagation()}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        handleAddChildFromButton(node.id);
+                      }}
+                    >
+                      +
+                    </button>
+                  )}
+                  {!editing && node.id !== ROOT_ID && (
+                    <button
+                      type="button"
+                      className="quick-create-button quick-create-sibling-before"
+                      aria-label="在前面添加同级节点"
+                      onPointerDown={(event) => event.stopPropagation()}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        handleAddSiblingBeforeFromButton(node.id);
+                      }}
+                    >
+                      +
+                    </button>
+                  )}
+                  {!editing && node.id !== ROOT_ID && (
+                    <button
+                      type="button"
+                      className="quick-create-button quick-create-sibling-after"
+                      aria-label="在后面添加同级节点"
+                      onPointerDown={(event) => event.stopPropagation()}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        handleAddSiblingFromButton(node.id);
+                      }}
+                    >
+                      +
+                    </button>
+                  )}
                 </div>
               );
             })}
