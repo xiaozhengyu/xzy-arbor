@@ -694,8 +694,24 @@ export function App() {
 
   function handleWheel(event: React.WheelEvent<HTMLDivElement>) {
     event.preventDefault();
-    const nextZoom = clamp(mindMap.viewport.zoom + (event.deltaY > 0 ? -zoomStep : zoomStep), minZoom, maxZoom);
-    updateDocument(updateViewport(mindMap, { ...mindMap.viewport, zoom: nextZoom }), false);
+
+    const viewport = mindMap.viewport;
+    const nextZoom = clamp(viewport.zoom + (event.deltaY > 0 ? -zoomStep : zoomStep), minZoom, maxZoom);
+    const canvasRect = event.currentTarget.getBoundingClientRect();
+    const pointerX = event.clientX - canvasRect.left;
+    const pointerY = event.clientY - canvasRect.top;
+    const contentX = (pointerX - viewport.x) / viewport.zoom;
+    const contentY = (pointerY - viewport.y) / viewport.zoom;
+
+    updateDocument(
+      updateViewport(mindMap, {
+        ...viewport,
+        x: pointerX - contentX * nextZoom,
+        y: pointerY - contentY * nextZoom,
+        zoom: nextZoom,
+      }),
+      false,
+    );
   }
 
   function handleZoom(delta: number) {
