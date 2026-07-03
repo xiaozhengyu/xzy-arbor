@@ -190,6 +190,7 @@ button:disabled:hover {
   box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
   color: #475569;
   font-size: 13px;
+  user-select: none;
 }
 
 .canvas-help {

@@ -658,6 +658,7 @@ export function App() {
       return;
     }
 
+    event.preventDefault();
     panningRef.current = {
       startX: event.clientX,
       startY: event.clientY,

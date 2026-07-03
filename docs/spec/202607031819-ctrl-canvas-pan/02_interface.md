@@ -13,8 +13,9 @@
 
 1. `pointerdown` 时，如果未按住 `Ctrl`，不创建平移会话。
 2. `pointerdown` 时，如果目标不属于画布背景、`.map-content` 或 `.edges`，不创建平移会话。
-3. 平移会话启动后，`pointermove` 按鼠标位移更新 `viewport`。
-4. `pointerup` 后结束平移会话并释放 pointer capture。
+3. 平移会话启动时阻止浏览器默认文本选择行为。
+4. 平移会话启动后，`pointermove` 按鼠标位移更新 `viewport`。
+5. `pointerup` 后结束平移会话并释放 pointer capture。
 
 ## 光标反馈
 
