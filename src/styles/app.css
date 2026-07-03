@@ -55,6 +55,8 @@ button:disabled:hover {
 }
 
 .toolbar {
+  position: relative;
+  z-index: 15;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -84,8 +86,76 @@ button:disabled:hover {
   gap: 8px;
 }
 
-.toolbar-actions button:nth-last-child(1) {
+.toolbar-muted-button {
   background: #475569;
+}
+
+.toolbar-muted-button:hover {
+  background: #334155;
+}
+
+.recent-files-menu {
+  position: relative;
+}
+
+.recent-files-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9;
+  background: transparent;
+  padding: 0;
+}
+
+.recent-files-panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 10px);
+  z-index: 10;
+  display: grid;
+  width: min(360px, calc(100vw - 40px));
+  max-height: 320px;
+  overflow-y: auto;
+  gap: 8px;
+  border: 1px solid #dbe3ef;
+  border-radius: 18px;
+  background: white;
+  box-shadow: 0 18px 48px rgba(15, 23, 42, 0.18);
+  padding: 10px;
+}
+
+.recent-files-empty {
+  margin: 0;
+  color: #64748b;
+  font-size: 14px;
+  padding: 10px 12px;
+}
+
+.recent-file-item {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  border-radius: 14px;
+  background: #f8fafc;
+  color: #0f172a;
+  padding: 12px 14px;
+  text-align: left;
+}
+
+.recent-file-item:hover {
+  background: #e2e8f0;
+}
+
+.recent-file-item strong,
+.recent-file-item span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.recent-file-item span {
+  color: #64748b;
+  font-size: 12px;
 }
 
 .workspace {

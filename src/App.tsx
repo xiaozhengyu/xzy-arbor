@@ -11,10 +11,18 @@ import {
 import {
   isTauriRuntime,
   openMindMapFile,
+  openMindMapFileAtPath,
   saveMindMapFile,
   saveMindMapFileAs,
 } from './lib/fileStorage';
 import { computeRightTreeLayout } from './lib/layout';
+import {
+  loadRecentFiles,
+  recordRecentFile,
+  removeRecentFile,
+  saveRecentFiles,
+  type RecentFileEntry,
+} from './lib/recentFiles';
 import {
   ROOT_ID,
   addChild,
@@ -45,6 +53,8 @@ export function App() {
   const [filePath, setFilePath] = useState<string | null>(null);
   const [dirty, setDirty] = useState(false);
   const [noteOpen, setNoteOpen] = useState(true);
+  const [recentFiles, setRecentFiles] = useState<RecentFileEntry[]>(() => loadRecentFiles());
+  const [recentFilesOpen, setRecentFilesOpen] = useState(false);
   const [status, setStatus] = useState('就绪');
   const [dropPreview, setDropPreview] = useState<DropPreview | null>(null);
   const [pendingAction, setPendingAction] = useState<PendingDocumentAction | null>(null);
@@ -95,7 +105,7 @@ export function App() {
     getCurrentWindow()
       .onCloseRequested((event) => {
         event.preventDefault();
-        setPendingAction('close');
+        setPendingAction({ type: 'close' });
       })
       .then((handler) => {
         if (disposed) {
@@ -189,6 +199,22 @@ export function App() {
 
   function updateStatus(message: string) {
     setStatus(message);
+  }
+
+  function updateRecentFiles(updater: (entries: RecentFileEntry[]) => RecentFileEntry[]) {
+    setRecentFiles((currentEntries) => {
+      const nextEntries = updater(currentEntries);
+      saveRecentFiles(nextEntries);
+      return nextEntries;
+    });
+  }
+
+  function rememberRecentFile(path: string) {
+    updateRecentFiles((currentEntries) => recordRecentFile(currentEntries, path));
+  }
+
+  function forgetRecentFile(path: string) {
+    updateRecentFiles((currentEntries) => removeRecentFile(currentEntries, path));
   }
 
   function startEditing(node: MindMapNode, text = node.text) {
@@ -325,7 +351,7 @@ export function App() {
   }
 
   async function runDocumentAction(action: PendingDocumentAction) {
-    if (action === 'new') {
+    if (action.type === 'new') {
       const nextDocument = createDefaultDocument();
       setHistory(resetHistory(nextDocument));
       setSelectedId(ROOT_ID);
@@ -337,7 +363,7 @@ export function App() {
       return;
     }
 
-    if (action === 'open') {
+    if (action.type === 'open') {
       try {
         const opened = await openMindMapFile();
         if (!opened) {
@@ -350,8 +376,32 @@ export function App() {
         setEditingText('');
         setFilePath(opened.path);
         setDirty(false);
+        rememberRecentFile(opened.path);
         updateStatus('已打开导图');
       } catch (error) {
+        updateStatus(toOpenUserMessage(error));
+      }
+      return;
+    }
+
+    if (action.type === 'openRecent') {
+      try {
+        const opened = await openMindMapFileAtPath(action.path);
+        setHistory(resetHistory(opened.document));
+        setSelectedId(opened.document.root.id);
+        setEditingNodeId(null);
+        setEditingText('');
+        setFilePath(opened.path);
+        setDirty(false);
+        rememberRecentFile(opened.path);
+        updateStatus('已打开最近文件');
+      } catch (error) {
+        if (error instanceof MindMapDocumentError && error.code === 'READ_FAILED') {
+          forgetRecentFile(action.path);
+          updateStatus('最近文件已失效，已从列表移除。');
+          return;
+        }
+
         updateStatus(toOpenUserMessage(error));
       }
       return;
@@ -369,11 +419,18 @@ export function App() {
   }
 
   function handleNew() {
-    requestDocumentAction('new');
+    setRecentFilesOpen(false);
+    requestDocumentAction({ type: 'new' });
   }
 
   function handleOpen() {
-    requestDocumentAction('open');
+    setRecentFilesOpen(false);
+    requestDocumentAction({ type: 'open' });
+  }
+
+  function handleOpenRecent(path: string) {
+    setRecentFilesOpen(false);
+    requestDocumentAction({ type: 'openRecent', path });
   }
 
   async function handleSave(): Promise<boolean> {
@@ -386,6 +443,7 @@ export function App() {
 
       setFilePath(savedPath);
       setDirty(false);
+      rememberRecentFile(savedPath);
       updateStatus('已保存导图');
       return true;
     } catch (error) {
@@ -403,6 +461,7 @@ export function App() {
 
       setFilePath(savedPath);
       setDirty(false);
+      rememberRecentFile(savedPath);
       updateStatus('已另存为导图');
     } catch (error) {
       updateStatus(toSaveUserMessage(error));
@@ -571,9 +630,39 @@ export function App() {
           <button type="button" onClick={handleRedo} disabled={history.future.length === 0}>重做</button>
           <button type="button" onClick={handleNew}>新建</button>
           <button type="button" onClick={handleOpen}>打开</button>
+          <div className="recent-files-menu">
+            <button type="button" onClick={() => setRecentFilesOpen((open) => !open)}>最近文件</button>
+            {recentFilesOpen && (
+              <>
+                <button
+                  type="button"
+                  className="recent-files-backdrop"
+                  aria-label="关闭最近文件列表"
+                  onClick={() => setRecentFilesOpen(false)}
+                />
+                <section className="recent-files-panel" aria-label="最近文件">
+                  {recentFiles.length === 0 ? (
+                    <p className="recent-files-empty">还没有最近文件</p>
+                  ) : (
+                    recentFiles.map((entry) => (
+                      <button
+                        key={entry.path}
+                        type="button"
+                        className="recent-file-item"
+                        onClick={() => handleOpenRecent(entry.path)}
+                      >
+                        <strong>{getFileName(entry.path)}</strong>
+                        <span>{entry.path}</span>
+                      </button>
+                    ))
+                  )}
+                </section>
+              </>
+            )}
+          </div>
           <button type="button" onClick={() => void handleSave()}>保存</button>
           <button type="button" onClick={handleSaveAs}>另存为</button>
-          <button type="button" onClick={() => setNoteOpen((open) => !open)}>
+          <button type="button" className="toolbar-muted-button" onClick={() => setNoteOpen((open) => !open)}>
             {noteOpen ? '隐藏备注' : '显示备注'}
           </button>
         </div>
@@ -735,7 +824,11 @@ type DragSession = {
   started: boolean;
 };
 
-type PendingDocumentAction = 'new' | 'open' | 'close';
+type PendingDocumentAction =
+  | { type: 'new' }
+  | { type: 'open' }
+  | { type: 'openRecent'; path: string }
+  | { type: 'close' };
 
 type UnsavedDecision = 'save' | 'discard' | 'cancel';
 

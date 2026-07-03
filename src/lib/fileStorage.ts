@@ -34,9 +34,19 @@ export async function openMindMapFile(): Promise<OpenedMindMapFile | null> {
     return null;
   }
 
+  return readMindMapFile(selected);
+}
+
+export async function openMindMapFileAtPath(path: string): Promise<OpenedMindMapFile> {
+  ensureTauriRuntime();
+
+  return readMindMapFile(path);
+}
+
+async function readMindMapFile(path: string): Promise<OpenedMindMapFile> {
   try {
-    const content = await readTextFile(selected);
-    return { path: selected, document: parseMindMapDocument(content) };
+    const content = await readTextFile(path);
+    return { path, document: parseMindMapDocument(content) };
   } catch (error) {
     if (error instanceof MindMapDocumentError) {
       throw error;
