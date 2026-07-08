@@ -1,5 +1,11 @@
 # AI 变更日志
 
+## 2026-07-06
+
+- 新增 `docs/spec/202607061953-release-validation-checklist` 规格三件套，明确发布验证清单的目标、命令、版本号同步、安装包产物确认、手动冒烟用例、验证记录和不做事项。
+- 新增 `docs/release-validation-checklist.md` 作为每次手动发布 Windows 安装包前的固定执行入口，覆盖环境确认、`npm test`、`npm run build`、`npm audit`、`npm run tauri -- build`、Cargo PATH 处理、MSI / NSIS 产物检查、核心冒烟用例和发布记录模板。
+- 在 README 文档区域补充发布验证清单入口，并修正 MVP spec 三件套的旧路径链接；本轮仅文档变更，未修改应用运行代码。
+
 ## 2026-07-03
 
 - 修复鼠标滚轮缩放锚点：滚轮缩放现在会以鼠标所在画布位置为中心，同步调整视口偏移，避免导图内容在缩放时从鼠标下方漂移；已验证 `npm run build` 和 `npm test`。

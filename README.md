@@ -104,9 +104,10 @@ npm audit
 ## 文档
 
 - 产品设计：`docs/superpowers/specs/2026-06-29-lightweight-mindmap-design.md`
-- 需求规格：`docs/spec/lightweight-mindmap/01_requirement.md`
-- 接口契约：`docs/spec/lightweight-mindmap/02_interface.md`
-- 实施方案：`docs/spec/lightweight-mindmap/03_implementation.md`
+- 需求规格：`docs/spec/202606291633-mvp-version/01_requirement.md`
+- 接口契约：`docs/spec/202606291633-mvp-version/02_interface.md`
+- 实施方案：`docs/spec/202606291633-mvp-version/03_implementation.md`
+- 发布验证清单：`docs/release-validation-checklist.md`
 - 变更审计：`docs/decisions/AI_CHANGELOG.md`
 
 ## 文件格式
