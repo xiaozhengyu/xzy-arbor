@@ -19,6 +19,11 @@ import {
 import { findClosestDropTarget, resolveDropPosition, type DropTargetRect } from './lib/dragDrop';
 import { computeRightTreeLayout } from './lib/layout';
 import {
+  builtInTemplates,
+  createDocumentFromTemplate,
+  type BuiltInTemplateId,
+} from './lib/templateDocuments';
+import {
   loadRecentFiles,
   recordRecentFile,
   removeRecentFile,
@@ -64,6 +69,7 @@ export function App() {
   const [notePanelWidth, setNotePanelWidth] = useState(defaultNotePanelWidth);
   const [recentFiles, setRecentFiles] = useState<RecentFileEntry[]>(() => loadRecentFiles());
   const [recentFilesOpen, setRecentFilesOpen] = useState(false);
+  const [templatesOpen, setTemplatesOpen] = useState(false);
   const [status, setStatus] = useState('就绪');
   const [clipboard, setClipboard] = useState<NodeClipboard | null>(null);
   const [ctrlPressed, setCtrlPressed] = useState(false);
@@ -505,15 +511,7 @@ export function App() {
 
   async function runDocumentAction(action: PendingDocumentAction) {
     if (action.type === 'new') {
-      const nextDocument = createDefaultDocument();
-      setHistory(resetHistory(nextDocument));
-      setSelectedId(ROOT_ID);
-      setEditingNodeId(null);
-      setEditingText('');
-      setClipboard(null);
-      setFilePath(null);
-      setDirty(false);
-      updateStatus('已创建新导图');
+      replaceCurrentDocument(createDefaultDocument(), '已创建新导图');
       return;
     }
 
@@ -524,15 +522,9 @@ export function App() {
           return;
         }
 
-        setHistory(resetHistory(opened.document));
-        setSelectedId(opened.document.root.id);
-        setEditingNodeId(null);
-        setEditingText('');
-        setClipboard(null);
+        replaceCurrentDocument(opened.document, '已打开导图');
         setFilePath(opened.path);
-        setDirty(false);
         rememberRecentFile(opened.path);
-        updateStatus('已打开导图');
       } catch (error) {
         updateStatus(toOpenUserMessage(error));
       }
@@ -542,15 +534,9 @@ export function App() {
     if (action.type === 'openRecent') {
       try {
         const opened = await openMindMapFileAtPath(action.path);
-        setHistory(resetHistory(opened.document));
-        setSelectedId(opened.document.root.id);
-        setEditingNodeId(null);
-        setEditingText('');
-        setClipboard(null);
+        replaceCurrentDocument(opened.document, '已打开最近文件');
         setFilePath(opened.path);
-        setDirty(false);
         rememberRecentFile(opened.path);
-        updateStatus('已打开最近文件');
       } catch (error) {
         if (error instanceof MindMapDocumentError && error.code === 'READ_FAILED') {
           forgetRecentFile(action.path);
@@ -559,6 +545,20 @@ export function App() {
         }
 
         updateStatus(toOpenUserMessage(error));
+      }
+      return;
+    }
+
+    if (action.type === 'template') {
+      try {
+        const nextDocument = createDocumentFromTemplate(action.templateId);
+        const template = builtInTemplates.find((entry) => entry.id === action.templateId);
+        replaceCurrentDocument(
+          nextDocument,
+          template?.kind === 'example' ? '已打开示例导图' : '已从模板创建导图',
+        );
+      } catch (error) {
+        updateStatus(toTemplateUserMessage(error));
       }
       return;
     }
@@ -574,19 +574,39 @@ export function App() {
     await getCurrentWindow().destroy();
   }
 
+  function replaceCurrentDocument(document: MindMapDocument, message: string) {
+    setHistory(resetHistory(document));
+    setSelectedId(document.root.id);
+    setEditingNodeId(null);
+    setEditingText('');
+    setClipboard(null);
+    setFilePath(null);
+    setDirty(false);
+    updateStatus(message);
+  }
+
   function handleNew() {
     setRecentFilesOpen(false);
+    setTemplatesOpen(false);
     requestDocumentAction({ type: 'new' });
   }
 
   function handleOpen() {
     setRecentFilesOpen(false);
+    setTemplatesOpen(false);
     requestDocumentAction({ type: 'open' });
   }
 
   function handleOpenRecent(path: string) {
     setRecentFilesOpen(false);
+    setTemplatesOpen(false);
     requestDocumentAction({ type: 'openRecent', path });
+  }
+
+  function handleCreateFromTemplate(templateId: BuiltInTemplateId) {
+    setRecentFilesOpen(false);
+    setTemplatesOpen(false);
+    requestDocumentAction({ type: 'template', templateId });
   }
 
   async function handleSave(): Promise<boolean> {
@@ -943,7 +963,15 @@ export function App() {
           <button type="button" onClick={handleNew}>新建</button>
           <button type="button" onClick={handleOpen}>打开</button>
           <div className="recent-files-menu">
-            <button type="button" onClick={() => setRecentFilesOpen((open) => !open)}>最近文件</button>
+            <button
+              type="button"
+              onClick={() => {
+                setTemplatesOpen(false);
+                setRecentFilesOpen((open) => !open);
+              }}
+            >
+              最近文件
+            </button>
             {recentFilesOpen && (
               <>
                 <button
@@ -968,6 +996,43 @@ export function App() {
                       </button>
                     ))
                   )}
+                </section>
+              </>
+            )}
+          </div>
+          <div className="template-menu">
+            <button
+              type="button"
+              onClick={() => {
+                setRecentFilesOpen(false);
+                setTemplatesOpen((open) => !open);
+              }}
+            >
+              模板
+            </button>
+            {templatesOpen && (
+              <>
+                <button
+                  type="button"
+                  className="recent-files-backdrop"
+                  aria-label="关闭模板列表"
+                  onClick={() => setTemplatesOpen(false)}
+                />
+                <section className="template-panel" aria-label="模板与示例文件">
+                  {builtInTemplates.map((template) => (
+                    <button
+                      key={template.id}
+                      type="button"
+                      className="template-item"
+                      onClick={() => handleCreateFromTemplate(template.id)}
+                    >
+                      <span className="template-item-kicker">
+                        {template.kind === 'example' ? '示例导图' : '内置模板'}
+                      </span>
+                      <strong>{template.title}</strong>
+                      <span>{template.description}</span>
+                    </button>
+                  ))}
                 </section>
               </>
             )}
@@ -1233,6 +1298,7 @@ type PendingDocumentAction =
   | { type: 'new' }
   | { type: 'open' }
   | { type: 'openRecent'; path: string }
+  | { type: 'template'; templateId: BuiltInTemplateId }
   | { type: 'close' };
 
 type UnsavedDecision = 'save' | 'discard' | 'cancel';
@@ -1307,6 +1373,14 @@ function toExportUserMessage(error: unknown): string {
   }
 
   return '导出 Markdown 失败，当前导图未受影响。';
+}
+
+function toTemplateUserMessage(error: unknown): string {
+  if (error instanceof MindMapDocumentError && error.code === 'INVALID_DOCUMENT') {
+    return '模板数据无效，当前导图未被替换。';
+  }
+
+  return '模板创建失败，当前导图未被替换。';
 }
 
 function toUserMessage(error: unknown): string {

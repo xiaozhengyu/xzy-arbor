@@ -2,6 +2,9 @@
 
 ## 2026-07-11
 
+- 新增 `docs/spec/202607111623-template-example-files` 规格三件套，明确内置模板 / 示例导图的范围、工具栏入口、未保存确认复用边界，以及首版不做模板引擎、启动页和用户自定义模板。
+- 新增 `src/lib/templateDocuments.ts` 与 `src/lib/templateDocuments.test.ts`，提供 4 个高频模板和 1 个功能示例导图；模板源数据复用现有 `MindMapDocument` 结构，每次创建都会为非根节点重新生成 ID，并校验示例包含备注和折叠分支。
+- 调整 `src/App.tsx` 和 `src/styles/app.css`：工具栏新增“模板”下拉入口，模板选择会复用现有未保存确认流程，并在创建后重置历史记录、选中根节点、清空文件路径与应用内剪贴板；生成的模板导图不会写入最近文件列表，只有实际保存为 JSON 后才进入最近文件。
 - 新增 `docs/spec/202607111608-markdown-outline-export` 规格三件套，明确 Markdown 大纲导出的范围、默认不导出备注、忽略折叠态和文件流边界。
 - 新增 `src/lib/markdownOutline.ts` 与 `src/lib/markdownOutline.test.ts`，把导图树序列化为 Markdown 无序层级列表；节点文本中的换行和多余空白会被压平成单行，导出始终覆盖完整树结构。
 - 调整 `src/lib/fileStorage.ts` 和 `src/App.tsx`：工具栏新增“导出 Markdown”入口，导出时通过 Tauri 保存对话框写入 `.md` 文件，默认沿用当前 JSON 文件名的基名；导出成功或失败只更新状态提示，不修改未保存状态、当前 JSON 文件路径或最近文件列表。
