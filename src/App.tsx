@@ -1,5 +1,6 @@
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { ScreenshotModeExit } from './components/ScreenshotModeExit';
 import {
   createHistory,
   recordHistory,
@@ -57,6 +58,7 @@ const minZoom = 0.35;
 const maxZoom = 2;
 const dragThreshold = 6;
 const defaultNotePanelWidth = 320;
+const screenshotExitAutoHideMs = 2000;
 
 export function App() {
   const [history, setHistory] = useState(() => createHistory(createDefaultDocument()));
@@ -77,6 +79,9 @@ export function App() {
   const [dropPreview, setDropPreview] = useState<DropPreview | null>(null);
   const [draggingNodeId, setDraggingNodeId] = useState<string | null>(null);
   const [pendingAction, setPendingAction] = useState<PendingDocumentAction | null>(null);
+  const [screenshotMode, setScreenshotMode] = useState(false);
+  const [screenshotViewport, setScreenshotViewport] = useState<Viewport | null>(null);
+  const [screenshotExitVisible, setScreenshotExitVisible] = useState(false);
   const dirtyRef = useRef(dirty);
   const mindMapRef = useRef(history.present);
   const filePathRef = useRef(filePath);
@@ -87,10 +92,12 @@ export function App() {
   const noteResizeRef = useRef<NoteResizeSession | null>(null);
   const stopNoteResizeRef = useRef<(() => void) | null>(null);
   const suppressClickRef = useRef(false);
+  const screenshotExitTimerRef = useRef<number | null>(null);
 
   const mindMap = history.present;
   const layout = useMemo(() => computeRightTreeLayout(mindMap.root), [mindMap.root]);
   const selectedNode = selectedId ? findNode(mindMap.root, selectedId) ?? null : null;
+  const activeViewport = screenshotMode && screenshotViewport ? screenshotViewport : mindMap.viewport;
   const displayTitle = `${dirty ? '*' : ''}${getFileName(filePath)}`;
   const windowTitle = `XZY Arbor - ${displayTitle}`;
 
@@ -177,11 +184,20 @@ export function App() {
   useEffect(() => {
     return () => {
       stopNoteResizeRef.current?.();
+      clearScreenshotExitTimer();
     };
   }, []);
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
+      if (screenshotMode) {
+        if (event.key === 'Escape') {
+          event.preventDefault();
+          exitScreenshotMode();
+        }
+        return;
+      }
+
       const target = event.target as HTMLElement | null;
       const isTextInput = isTextInputElement(target);
       const usesModifier = event.ctrlKey || event.metaKey;
@@ -263,7 +279,54 @@ export function App() {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [clipboard, editingNodeId, history, mindMap, selectedId, selectedNode]);
+  }, [clipboard, editingNodeId, history, mindMap, screenshotMode, selectedId, selectedNode]);
+
+  function clearScreenshotExitTimer() {
+    if (screenshotExitTimerRef.current === null) {
+      return;
+    }
+
+    window.clearTimeout(screenshotExitTimerRef.current);
+    screenshotExitTimerRef.current = null;
+  }
+
+  function showScreenshotExitTemporarily() {
+    clearScreenshotExitTimer();
+    setScreenshotExitVisible(true);
+    screenshotExitTimerRef.current = window.setTimeout(() => {
+      screenshotExitTimerRef.current = null;
+      setScreenshotExitVisible(false);
+    }, screenshotExitAutoHideMs);
+  }
+
+  function keepScreenshotExitVisible() {
+    clearScreenshotExitTimer();
+    setScreenshotExitVisible(true);
+  }
+
+  function enterScreenshotMode() {
+    if (editingNodeId) {
+      commitEditing();
+    }
+    clearDragState();
+    stopNoteResizeRef.current?.();
+    panningRef.current = null;
+    setPanning(false);
+    setRecentFilesOpen(false);
+    setTemplatesOpen(false);
+    setScreenshotViewport({ ...mindMap.viewport });
+    setScreenshotMode(true);
+    showScreenshotExitTemporarily();
+  }
+
+  function exitScreenshotMode() {
+    clearScreenshotExitTimer();
+    panningRef.current = null;
+    setPanning(false);
+    setScreenshotExitVisible(false);
+    setScreenshotViewport(null);
+    setScreenshotMode(false);
+  }
 
   function updateDocument(nextDocument: MindMapDocument, record = true) {
     setHistory((currentHistory) => (
@@ -756,6 +819,10 @@ export function App() {
   }
 
   function handleNodePointerDown(event: React.PointerEvent<HTMLDivElement>, nodeId: string) {
+    if (screenshotMode) {
+      return;
+    }
+
     event.stopPropagation();
     if (event.button !== 0 || nodeId === ROOT_ID) {
       return;
@@ -772,6 +839,10 @@ export function App() {
   }
 
   function handleNodePointerMove(event: React.PointerEvent<HTMLDivElement>) {
+    if (screenshotMode) {
+      return;
+    }
+
     const drag = dragRef.current;
     if (!drag || drag.pointerId !== event.pointerId) {
       return;
@@ -793,6 +864,10 @@ export function App() {
   }
 
   function handleNodePointerUp(event: React.PointerEvent<HTMLDivElement>) {
+    if (screenshotMode) {
+      return;
+    }
+
     const drag = dragRef.current;
     if (!drag || drag.pointerId !== event.pointerId) {
       return;
@@ -824,6 +899,10 @@ export function App() {
   }
 
   function handleNodePointerCancel(event: React.PointerEvent<HTMLDivElement>) {
+    if (screenshotMode) {
+      return;
+    }
+
     const drag = dragRef.current;
     if (!drag || drag.pointerId !== event.pointerId) {
       return;
@@ -837,6 +916,10 @@ export function App() {
   }
 
   function handleNodeClick(event: React.MouseEvent<HTMLDivElement>, nodeId: string) {
+    if (screenshotMode) {
+      return;
+    }
+
     event.stopPropagation();
     if (suppressClickRef.current) {
       suppressClickRef.current = false;
@@ -847,6 +930,10 @@ export function App() {
   }
 
   function handleCanvasClick(event: React.MouseEvent<HTMLElement>) {
+    if (screenshotMode) {
+      return;
+    }
+
     if (suppressClickRef.current) {
       suppressClickRef.current = false;
       return;
@@ -886,26 +973,34 @@ export function App() {
     panningRef.current = {
       startX: event.clientX,
       startY: event.clientY,
-      viewport: mindMap.viewport,
+      viewport: activeViewport,
     };
     setPanning(true);
     event.currentTarget.setPointerCapture(event.pointerId);
   }
 
   function handleCanvasPointerMove(event: React.PointerEvent<HTMLDivElement>) {
+    if (screenshotMode) {
+      showScreenshotExitTemporarily();
+    }
+
     const panning = panningRef.current;
     if (!panning) {
       return;
     }
 
-    updateDocument(
-      updateViewport(mindMap, {
-        ...panning.viewport,
-        x: panning.viewport.x + event.clientX - panning.startX,
-        y: panning.viewport.y + event.clientY - panning.startY,
-      }),
-      false,
-    );
+    const nextViewport = {
+      ...panning.viewport,
+      x: panning.viewport.x + event.clientX - panning.startX,
+      y: panning.viewport.y + event.clientY - panning.startY,
+    };
+
+    if (screenshotMode) {
+      setScreenshotViewport(nextViewport);
+      return;
+    }
+
+    updateDocument(updateViewport(mindMap, nextViewport), false);
   }
 
   function handleCanvasPointerUp(event: React.PointerEvent<HTMLDivElement>) {
@@ -919,7 +1014,7 @@ export function App() {
   function handleWheel(event: React.WheelEvent<HTMLDivElement>) {
     event.preventDefault();
 
-    const viewport = mindMap.viewport;
+    const viewport = activeViewport;
     const nextZoom = clamp(viewport.zoom + (event.deltaY > 0 ? -zoomStep : zoomStep), minZoom, maxZoom);
     const canvasRect = event.currentTarget.getBoundingClientRect();
     const pointerX = event.clientX - canvasRect.left;
@@ -927,15 +1022,20 @@ export function App() {
     const contentX = (pointerX - viewport.x) / viewport.zoom;
     const contentY = (pointerY - viewport.y) / viewport.zoom;
 
-    updateDocument(
-      updateViewport(mindMap, {
-        ...viewport,
-        x: pointerX - contentX * nextZoom,
-        y: pointerY - contentY * nextZoom,
-        zoom: nextZoom,
-      }),
-      false,
-    );
+    const nextViewport = {
+      ...viewport,
+      x: pointerX - contentX * nextZoom,
+      y: pointerY - contentY * nextZoom,
+      zoom: nextZoom,
+    };
+
+    if (screenshotMode) {
+      setScreenshotViewport(nextViewport);
+      showScreenshotExitTemporarily();
+      return;
+    }
+
+    updateDocument(updateViewport(mindMap, nextViewport), false);
   }
 
   function handleZoom(delta: number) {
@@ -949,8 +1049,8 @@ export function App() {
   }
 
   return (
-    <div className="app-shell">
-      <header className="toolbar">
+    <div className={`app-shell${screenshotMode ? ' screenshot-mode' : ''}`}>
+      {!screenshotMode && <header className="toolbar">
         <div>
           <h1>XZY Arbor</h1>
           <p>{displayTitle}</p>
@@ -1040,6 +1140,7 @@ export function App() {
           <button type="button" onClick={() => void handleSave()}>保存</button>
           <button type="button" onClick={handleSaveAs}>另存为</button>
           <button type="button" onClick={() => void handleExportMarkdown()}>导出 Markdown</button>
+          <button type="button" onClick={enterScreenshotMode}>截图模式</button>
           <button
             type="button"
             className="toolbar-muted-button"
@@ -1055,12 +1156,14 @@ export function App() {
             {noteOpen ? '隐藏备注' : '显示备注'}
           </button>
         </div>
-      </header>
+      </header>}
 
       <main
         className="workspace"
         style={{
-          gridTemplateColumns: noteOpen ? `minmax(0, 1fr) ${notePanelWidth}px` : 'minmax(0, 1fr)',
+          gridTemplateColumns: !screenshotMode && noteOpen
+            ? `minmax(0, 1fr) ${notePanelWidth}px`
+            : 'minmax(0, 1fr)',
         }}
       >
         <section
@@ -1071,20 +1174,20 @@ export function App() {
           onPointerUp={handleCanvasPointerUp}
           onWheel={handleWheel}
         >
-          <div className="canvas-help">
+          {!screenshotMode && <div className="canvas-help">
             Enter 同级 · Tab 子级 · Delete 删除 · Ctrl + 拖拽画布平移
-          </div>
-          <div className="zoom-controls">
+          </div>}
+          {!screenshotMode && <div className="zoom-controls">
             <button type="button" onClick={() => handleZoom(-zoomStep)}>-</button>
             <span>{Math.round(mindMap.viewport.zoom * 100)}%</span>
             <button type="button" onClick={() => handleZoom(zoomStep)}>+</button>
-          </div>
+          </div>}
           <div
             className="map-content"
             style={{
               width: layout.width,
               height: layout.height,
-              transform: `translate(${mindMap.viewport.x}px, ${mindMap.viewport.y}px) scale(${mindMap.viewport.zoom})`,
+              transform: `translate(${activeViewport.x}px, ${activeViewport.y}px) scale(${activeViewport.zoom})`,
             }}
           >
             <svg className="edges" width={layout.width} height={layout.height}>
@@ -1100,8 +1203,8 @@ export function App() {
             </svg>
             {layout.nodes.map((layoutNode) => {
               const node = layoutNode.node;
-              const selected = selectedId === node.id;
-              const editing = editingNodeId === node.id;
+              const selected = !screenshotMode && selectedId === node.id;
+              const editing = !screenshotMode && editingNodeId === node.id;
               const previewPosition = dropPreview?.targetId === node.id ? dropPreview.position : null;
               return (
                 <div
@@ -1116,6 +1219,9 @@ export function App() {
                   }}
                   onClick={(event) => handleNodeClick(event, node.id)}
                   onDoubleClick={(event) => {
+                    if (screenshotMode) {
+                      return;
+                    }
                     event.stopPropagation();
                     startEditing(node);
                   }}
@@ -1145,8 +1251,8 @@ export function App() {
                   ) : (
                     <span className="node-text">{node.text}</span>
                   )}
-                  {node.note && <span className="note-dot" title="有备注" />}
-                  {!editing && !node.collapsed && !draggingNodeId && (
+                  {!screenshotMode && node.note && <span className="note-dot" title="有备注" />}
+                  {!screenshotMode && !editing && !node.collapsed && !draggingNodeId && (
                     <button
                       type="button"
                       className="quick-create-button quick-create-child"
@@ -1160,7 +1266,7 @@ export function App() {
                       +
                     </button>
                   )}
-                  {!editing && node.id !== ROOT_ID && !draggingNodeId && (
+                  {!screenshotMode && !editing && node.id !== ROOT_ID && !draggingNodeId && (
                     <button
                       type="button"
                       className="quick-create-button quick-create-sibling-before"
@@ -1174,7 +1280,7 @@ export function App() {
                       +
                     </button>
                   )}
-                  {!editing && node.id !== ROOT_ID && !draggingNodeId && (
+                  {!screenshotMode && !editing && node.id !== ROOT_ID && !draggingNodeId && (
                     <button
                       type="button"
                       className="quick-create-button quick-create-sibling-after"
@@ -1191,7 +1297,7 @@ export function App() {
                 </div>
               );
             })}
-            {layout.nodes.map((layoutNode) => {
+            {!screenshotMode && layout.nodes.map((layoutNode) => {
               const node = layoutNode.node;
               if (node.children.length === 0) {
                 return null;
@@ -1218,9 +1324,17 @@ export function App() {
               );
             })}
           </div>
+          {screenshotMode && (
+            <ScreenshotModeExit
+              visible={screenshotExitVisible}
+              onExit={exitScreenshotMode}
+              onKeepVisible={keepScreenshotExitVisible}
+              onResumeAutoHide={showScreenshotExitTemporarily}
+            />
+          )}
         </section>
 
-        {noteOpen && selectedNode && (
+        {!screenshotMode && noteOpen && selectedNode && (
           <aside className="notes-panel" style={{ width: notePanelWidth }}>
             <div
               className="note-resize-handle"
@@ -1247,10 +1361,10 @@ export function App() {
         )}
       </main>
 
-      <footer className="statusbar">
+      {!screenshotMode && <footer className="statusbar">
         <span>{status}</span>
         <span>{dirty ? '有未保存更改' : '所有更改已保存'}</span>
-      </footer>
+      </footer>}
 
       {pendingAction && (
         <div className="dialog-backdrop">

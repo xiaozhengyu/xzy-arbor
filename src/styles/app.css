@@ -59,6 +59,21 @@ button:disabled:hover {
   overflow: hidden;
 }
 
+.app-shell.screenshot-mode {
+  grid-template-rows: minmax(0, 1fr);
+  background: #e2e8f0;
+  padding: 18px;
+}
+
+.screenshot-mode .workspace {
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid rgba(148, 163, 184, 0.46);
+  border-radius: 20px;
+  background: #f8fafc;
+  box-shadow: 0 24px 70px rgba(15, 23, 42, 0.16);
+}
+
 .toolbar {
   position: relative;
   z-index: 15;
@@ -236,6 +251,11 @@ button:disabled:hover {
   background-size: 24px 24px;
 }
 
+.screenshot-mode .mindmap-canvas {
+  background-color: #f8fafc;
+  background-image: none;
+}
+
 .mindmap-canvas.ctrl-pan-ready {
   cursor: grab;
 }
@@ -318,6 +338,12 @@ button:disabled:hover {
   user-select: none;
   touch-action: none;
   transition: border-color 120ms ease, box-shadow 120ms ease, transform 120ms ease, opacity 120ms ease;
+}
+
+.screenshot-mode .mindmap-node {
+  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.08);
+  cursor: default;
+  pointer-events: none;
 }
 
 .mindmap-node.root {
@@ -624,5 +650,59 @@ button:disabled:hover {
   color: #e2e8f0;
   font-size: 12px;
   padding: 7px 14px;
+}
+
+.screenshot-mode-exit {
+  position: absolute;
+  right: 18px;
+  top: 18px;
+  z-index: 10;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.9);
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.2);
+  color: #f8fafc;
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0;
+  padding: 8px 9px 8px 13px;
+  pointer-events: none;
+  transform: translateY(-6px);
+  transition: opacity 180ms ease, transform 180ms ease, background 120ms ease;
+}
+
+.screenshot-mode-exit.visible {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0);
+}
+
+.screenshot-mode-exit:hover {
+  background: rgba(15, 23, 42, 0.98);
+}
+
+.screenshot-mode-exit:focus-visible {
+  outline: 3px solid rgba(37, 99, 235, 0.34);
+  outline-offset: 3px;
+}
+
+.screenshot-mode-exit kbd {
+  min-width: 34px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #e2e8f0;
+  font: 600 11px/1 "Segoe UI", system-ui, sans-serif;
+  padding: 5px 7px;
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .screenshot-mode-exit {
+    transition: none;
+  }
 }
 
