@@ -121,6 +121,65 @@ export function updateViewport(document: MindMapDocument, viewport: Viewport): M
   return { ...document, viewport };
 }
 
+export type PastedSubtreeResult = {
+  document: MindMapDocument;
+  pastedRootId: string;
+};
+
+export function cloneNodeTree(node: MindMapNode): MindMapNode {
+  return {
+    ...node,
+    id: createNodeId(),
+    children: node.children.map((child) => cloneNodeTree(child)),
+  };
+}
+
+export function pasteCopiedSubtree(
+  document: MindMapDocument,
+  parentId: string,
+  node: MindMapNode,
+): PastedSubtreeResult {
+  const clonedNode = cloneNodeTree(node);
+
+  return {
+    document: addChild(document, parentId, clonedNode),
+    pastedRootId: clonedNode.id,
+  };
+}
+
+export function pasteCutSubtree(
+  document: MindMapDocument,
+  sourceId: string,
+  parentId: string,
+  node: MindMapNode,
+): PastedSubtreeResult {
+  if (sourceId === ROOT_ID) {
+    throw new MindMapDocumentError('INVALID_MOVE', '根节点不能剪切');
+  }
+
+  const sourceNode = findNode(document.root, sourceId);
+  if (!sourceNode) {
+    return pasteCopiedSubtree(document, parentId, node);
+  }
+
+  if (findNode(sourceNode, parentId)) {
+    throw new MindMapDocumentError('INVALID_MOVE', '不能粘贴到原节点的子节点下');
+  }
+
+  const removed = removeNode(document.root, sourceId);
+  if (!removed.removed) {
+    return pasteCopiedSubtree(document, parentId, node);
+  }
+
+  const clonedNode = cloneNodeTree(node);
+  const nextDocument = addChild({ ...document, root: removed.node }, parentId, clonedNode);
+
+  return {
+    document: nextDocument,
+    pastedRootId: clonedNode.id,
+  };
+}
+
 export type DropPosition = 'before' | 'inside' | 'after';
 
 export function moveNode(

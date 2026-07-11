@@ -4,6 +4,7 @@ import {
   addChild,
   addSiblingBefore,
   addSiblingAfter,
+  cloneNodeTree,
   collapseAllNodes,
   createNode,
   deleteNode,
@@ -11,6 +12,8 @@ import {
   findNode,
   moveNode,
   parseMindMapDocument,
+  pasteCopiedSubtree,
+  pasteCutSubtree,
   serializeMindMapDocument,
   toggleNodeCollapsed,
   updateNodeNote,
@@ -143,6 +146,80 @@ describe('tree operations', () => {
 
     expect(expandAllNodes(document).root.collapsed).toBe(false);
     expect(collapseAllNodes(document).root.collapsed).toBe(false);
+  });
+});
+
+describe('copy, cut, and paste operations', () => {
+  it('clones a subtree with new ids and preserved content', () => {
+    const cloned = cloneNodeTree(findNode(createTestDocument().root, 'a')!);
+
+    expect(cloned.id).not.toBe('a');
+    expect(cloned.text).toBe('A');
+    expect(cloned.note).toBe('');
+    expect(cloned.collapsed).toBe(false);
+    expect(cloned.children).toHaveLength(1);
+    expect(cloned.children[0].id).not.toBe('a1');
+    expect(cloned.children[0].text).toBe('A1');
+  });
+
+  it('pastes a copied subtree as the last child with fresh ids', () => {
+    const { document, pastedRootId } = pasteCopiedSubtree(createTestDocument(), 'b', findNode(createTestDocument().root, 'a')!);
+
+    const parent = findNode(document.root, 'b');
+    const pastedRoot = findNode(document.root, pastedRootId);
+
+    expect(parent?.children[parent.children.length - 1].id).toBe(pastedRootId);
+    expect(pastedRoot).toMatchObject({
+      text: 'A',
+      note: '',
+      collapsed: false,
+    });
+    expect(pastedRootId).not.toBe('a');
+    expect(pastedRoot?.children[0].id).not.toBe('a1');
+    expect(findNode(document.root, 'a')).not.toBeNull();
+  });
+
+  it('expands a collapsed target node when pasting a copied subtree', () => {
+    const collapsedTarget = toggleNodeCollapsed(createTestDocument(), 'b');
+    const { document } = pasteCopiedSubtree(collapsedTarget, 'b', findNode(createTestDocument().root, 'a')!);
+
+    expect(findNode(document.root, 'b')?.collapsed).toBe(false);
+  });
+
+  it('cuts a subtree and pastes it under another parent', () => {
+    const { document, pastedRootId } = pasteCutSubtree(createTestDocument(), 'a', 'b', findNode(createTestDocument().root, 'a')!);
+
+    expect(findNode(document.root, 'a')).toBeNull();
+    expect(findNode(document.root, 'a1')).toBeNull();
+    expect(document.root.children.map((node) => node.id)).toEqual(['b']);
+    expect(findNode(document.root, 'b')?.children.map((node) => node.id)).toEqual([pastedRootId]);
+    expect(findNode(document.root, pastedRootId)).toMatchObject({ text: 'A' });
+  });
+
+  it('rejects cutting the root node', () => {
+    expect(() => pasteCutSubtree(createTestDocument(), ROOT_ID, 'b', createTestDocument().root)).toThrow(MindMapDocumentError);
+  });
+
+  it('rejects pasting a cut subtree into its original descendant', () => {
+    expect(() => pasteCutSubtree(createTestDocument(), 'a', 'a1', findNode(createTestDocument().root, 'a')!)).toThrow(MindMapDocumentError);
+  });
+
+  it('falls back to copy paste when the cut source no longer exists', () => {
+    const documentWithoutA = deleteNode(createTestDocument(), 'a');
+    const { document, pastedRootId } = pasteCutSubtree(documentWithoutA, 'a', 'b', findNode(createTestDocument().root, 'a')!);
+
+    expect(findNode(document.root, 'b')?.children.map((node) => node.id)).toEqual([pastedRootId]);
+    expect(findNode(document.root, pastedRootId)).toMatchObject({ text: 'A' });
+  });
+
+  it('creates different ids on repeated copy pastes', () => {
+    const source = findNode(createTestDocument().root, 'a')!;
+    const firstPaste = pasteCopiedSubtree(createTestDocument(), 'b', source);
+    const secondPaste = pasteCopiedSubtree(firstPaste.document, 'b', source);
+    const pastedIds = findNode(secondPaste.document.root, 'b')?.children.map((node) => node.id) ?? [];
+
+    expect(pastedIds).toHaveLength(2);
+    expect(pastedIds[0]).not.toBe(pastedIds[1]);
   });
 });
 

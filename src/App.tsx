@@ -35,6 +35,8 @@ import {
   expandAllNodes,
   findNode,
   moveNode,
+  pasteCopiedSubtree,
+  pasteCutSubtree,
   toggleNodeCollapsed,
   updateNodeNote,
   updateNodeText,
@@ -59,6 +61,7 @@ export function App() {
   const [recentFiles, setRecentFiles] = useState<RecentFileEntry[]>(() => loadRecentFiles());
   const [recentFilesOpen, setRecentFilesOpen] = useState(false);
   const [status, setStatus] = useState('就绪');
+  const [clipboard, setClipboard] = useState<NodeClipboard | null>(null);
   const [ctrlPressed, setCtrlPressed] = useState(false);
   const [panning, setPanning] = useState(false);
   const [dropPreview, setDropPreview] = useState<DropPreview | null>(null);
@@ -161,7 +164,7 @@ export function App() {
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
       const target = event.target as HTMLElement | null;
-      const isTextInput = target?.tagName === 'INPUT' || target?.tagName === 'TEXTAREA';
+      const isTextInput = isTextInputElement(target);
       const usesModifier = event.ctrlKey || event.metaKey;
       const key = event.key.toLowerCase();
 
@@ -178,6 +181,24 @@ export function App() {
         } else {
           handleUndo();
         }
+        return;
+      }
+
+      if (usesModifier && !isTextInput && key === 'c') {
+        event.preventDefault();
+        handleCopy();
+        return;
+      }
+
+      if (usesModifier && !isTextInput && key === 'x') {
+        event.preventDefault();
+        handleCut();
+        return;
+      }
+
+      if (usesModifier && !isTextInput && key === 'v') {
+        event.preventDefault();
+        handlePaste();
         return;
       }
 
@@ -219,7 +240,7 @@ export function App() {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [editingNodeId, history, mindMap, selectedId, selectedNode]);
+  }, [clipboard, editingNodeId, history, mindMap, selectedId, selectedNode]);
 
   function updateDocument(nextDocument: MindMapDocument, record = true) {
     setHistory((currentHistory) => (
@@ -287,6 +308,55 @@ export function App() {
       updateStatus('已撤销上一步操作');
       return nextHistory;
     });
+  }
+
+  function handleCopy() {
+    setClipboard({
+      type: 'copy',
+      node: selectedNode,
+      sourceId: selectedNode.id,
+    });
+    updateStatus('已复制节点及其子树');
+  }
+
+  function handleCut() {
+    if (selectedNode.id === ROOT_ID) {
+      updateStatus('根节点不能剪切');
+      return;
+    }
+
+    setClipboard({
+      type: 'cut',
+      node: selectedNode,
+      sourceId: selectedNode.id,
+    });
+    updateStatus('已剪切节点及其子树');
+  }
+
+  function handlePaste() {
+    if (!clipboard) {
+      updateStatus('当前没有可粘贴的节点');
+      return;
+    }
+
+    try {
+      const result = clipboard.type === 'copy'
+        ? pasteCopiedSubtree(mindMapRef.current, selectedId, clipboard.node)
+        : pasteCutSubtree(mindMapRef.current, clipboard.sourceId, selectedId, clipboard.node);
+
+      updateDocument(result.document);
+      setSelectedId(result.pastedRootId);
+      setEditingNodeId(null);
+      setEditingText('');
+      if (clipboard.type === 'cut') {
+        setClipboard(null);
+        updateStatus('已移动节点到当前分支');
+      } else {
+        updateStatus('已粘贴复制的节点');
+      }
+    } catch (error) {
+      updateStatus(toUserMessage(error));
+    }
   }
 
   function handleRedo() {
@@ -390,6 +460,7 @@ export function App() {
       setSelectedId(ROOT_ID);
       setEditingNodeId(null);
       setEditingText('');
+      setClipboard(null);
       setFilePath(null);
       setDirty(false);
       updateStatus('已创建新导图');
@@ -407,6 +478,7 @@ export function App() {
         setSelectedId(opened.document.root.id);
         setEditingNodeId(null);
         setEditingText('');
+        setClipboard(null);
         setFilePath(opened.path);
         setDirty(false);
         rememberRecentFile(opened.path);
@@ -424,6 +496,7 @@ export function App() {
         setSelectedId(opened.document.root.id);
         setEditingNodeId(null);
         setEditingText('');
+        setClipboard(null);
         setFilePath(opened.path);
         setDirty(false);
         rememberRecentFile(opened.path);
@@ -998,6 +1071,12 @@ type PendingDocumentAction =
 
 type UnsavedDecision = 'save' | 'discard' | 'cancel';
 
+type NodeClipboard = {
+  type: 'copy' | 'cut';
+  node: MindMapNode;
+  sourceId: string;
+};
+
 function resolveDropPosition(clientY: number, rect: DOMRect): DropPosition {
   const ratio = (clientY - rect.top) / rect.height;
   if (ratio < 0.33) {
@@ -1011,6 +1090,15 @@ function resolveDropPosition(clientY: number, rect: DOMRect): DropPosition {
 
 function clamp(value: number, minimum: number, maximum: number): number {
   return Math.min(Math.max(value, minimum), maximum);
+}
+
+function isTextInputElement(target: HTMLElement | null): boolean {
+  if (!target) {
+    return false;
+  }
+
+  const editable = target.closest<HTMLElement>('input, textarea, [contenteditable="true"], [contenteditable=""]');
+  return Boolean(editable) || target.isContentEditable;
 }
 
 function getFileName(path: string | null): string {
