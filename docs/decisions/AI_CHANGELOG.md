@@ -8,6 +8,11 @@
 - 在 `src/App.tsx` 接入应用内剪贴板状态和节点级快捷键：非输入态下支持 `Ctrl+C`、`Ctrl+X`、`Ctrl+V`，输入框和备注文本域中继续保留原生复制 / 剪切 / 粘贴行为；新建或打开导图时会清空应用内剪贴板，避免跨文档残留。
 - 在 `src/lib/tree.test.ts` 补充复制 / 剪切 / 粘贴相关纯逻辑测试，覆盖 ID 重生、结构保留、追加顺序、折叠目标自动展开、根节点剪切限制、非法目标拒绝和剪切降级路径。
 - 已验证 `npx vitest run src/lib/tree.test.ts`、`npm test` 和 `npm run build`。
+- 新增 `docs/spec/202607111600-drag-reorder-refinement` 规格三件套，明确拖拽整理体验细化的范围、目标命中策略、过程提示、误触控制和验证要求。
+- 新增 `src/lib/dragDrop.ts` 与 `src/lib/dragDrop.test.ts`，把拖拽落点判断与最近目标吸附逻辑抽为纯函数，覆盖三段落点、邻近命中、近目标优先和远距离拒绝场景。
+- 调整 `src/App.tsx` 的拖拽目标识别方式：不再只依赖 `elementFromPoint` 精确命中，而是基于页面可见节点矩形计算最近合法目标，并排除拖拽源节点及其全部后代。
+- 调整 `src/App.tsx` 和 `src/styles/app.css` 的拖拽反馈：新增拖拽过程提示条、目标节点落点角标、源节点拖拽态和整体弱化效果；拖拽正式开始后临时隐藏快速创建按钮，减少视觉干扰和误触顾虑。
+- 已验证 `npx vitest run src/lib/dragDrop.test.ts`、`npm test` 和 `npm run build`。
 
 ## 2026-07-06
 

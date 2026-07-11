@@ -253,6 +253,7 @@ button:disabled:hover {
   padding: 9px 12px;
   user-select: none;
   touch-action: none;
+  transition: border-color 120ms ease, box-shadow 120ms ease, transform 120ms ease, opacity 120ms ease;
 }
 
 .mindmap-node.root {
@@ -272,11 +273,30 @@ button:disabled:hover {
 
 .mindmap-node.drop-inside {
   border-color: #2563eb;
-  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.14), 0 12px 28px rgba(15, 23, 42, 0.1);
+  background: linear-gradient(135deg, #eff6ff, #dbeafe);
+  box-shadow: inset 0 0 0 2px rgba(37, 99, 235, 0.18), 0 0 0 4px rgba(37, 99, 235, 0.18), 0 12px 28px rgba(15, 23, 42, 0.1);
+}
+
+.mindmap-node.root.drop-inside {
+  background: linear-gradient(135deg, #1d4ed8, #60a5fa);
 }
 
 .mindmap-node.drop-after {
   box-shadow: inset 0 -4px 0 #2563eb, 0 12px 28px rgba(15, 23, 42, 0.1);
+}
+
+.mindmap-canvas.node-dragging .mindmap-node {
+  opacity: 0.72;
+}
+
+.mindmap-canvas.node-dragging .mindmap-node.drop-target,
+.mindmap-canvas.node-dragging .mindmap-node.dragging-source {
+  opacity: 1;
+}
+
+.mindmap-node.dragging-source {
+  border-style: dashed;
+  transform: scale(0.98);
 }
 
 .quick-create-button {

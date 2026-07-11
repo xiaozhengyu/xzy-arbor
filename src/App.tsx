@@ -15,6 +15,7 @@ import {
   saveMindMapFile,
   saveMindMapFileAs,
 } from './lib/fileStorage';
+import { findClosestDropTarget, resolveDropPosition, type DropTargetRect } from './lib/dragDrop';
 import { computeRightTreeLayout } from './lib/layout';
 import {
   loadRecentFiles,
@@ -65,6 +66,7 @@ export function App() {
   const [ctrlPressed, setCtrlPressed] = useState(false);
   const [panning, setPanning] = useState(false);
   const [dropPreview, setDropPreview] = useState<DropPreview | null>(null);
+  const [draggingNodeId, setDraggingNodeId] = useState<string | null>(null);
   const [pendingAction, setPendingAction] = useState<PendingDocumentAction | null>(null);
   const dirtyRef = useRef(dirty);
   const mindMapRef = useRef(history.present);
@@ -392,30 +394,44 @@ export function App() {
 
   function clearDragState() {
     dragRef.current = null;
+    setDraggingNodeId(null);
     setDropPreviewState(null);
   }
 
   function getDropPreviewFromPoint(clientX: number, clientY: number, sourceId: string): DropPreview | null {
-    const element = document.elementFromPoint(clientX, clientY);
-    if (!(element instanceof HTMLElement)) {
-      return null;
-    }
-
-    const nodeElement = element.closest<HTMLElement>('.mindmap-node');
-    const targetId = nodeElement?.dataset.nodeId;
-    if (!targetId || targetId === sourceId) {
-      return null;
-    }
-
     const sourceNode = findNode(mindMapRef.current.root, sourceId);
-    if (sourceNode && findNode(sourceNode, targetId)) {
+    if (!sourceNode) {
       return null;
     }
 
-    const rect = nodeElement.getBoundingClientRect();
+    const blockedIds = collectNodeIds(sourceNode);
+    const candidates = Array.from(document.querySelectorAll<HTMLElement>('.mindmap-node[data-node-id]'))
+      .map((nodeElement) => {
+        const targetId = nodeElement.dataset.nodeId;
+        if (!targetId || blockedIds.has(targetId)) {
+          return null;
+        }
+
+        const rect = nodeElement.getBoundingClientRect();
+        const targetRect: DropTargetRect = {
+          nodeId: targetId,
+          left: rect.left,
+          top: rect.top,
+          width: rect.width,
+          height: rect.height,
+        };
+
+        return targetRect;
+      })
+      .filter((target): target is DropTargetRect => target !== null);
+    const matchedTarget = findClosestDropTarget({ x: clientX, y: clientY }, candidates);
+    if (!matchedTarget) {
+      return null;
+    }
+
     return {
-      targetId,
-      position: targetId === ROOT_ID ? 'inside' : resolveDropPosition(clientY, rect),
+      targetId: matchedTarget.nodeId,
+      position: matchedTarget.nodeId === ROOT_ID ? 'inside' : resolveDropPosition(clientY, matchedTarget),
     };
   }
 
@@ -657,6 +673,7 @@ export function App() {
       }
 
       drag.started = true;
+      setDraggingNodeId(drag.sourceId);
       suppressClickRef.current = true;
     }
 
@@ -851,7 +868,7 @@ export function App() {
 
       <main className="workspace">
         <section
-          className={`mindmap-canvas${ctrlPressed ? ' ctrl-pan-ready' : ''}${panning ? ' panning' : ''}`}
+          className={`mindmap-canvas${ctrlPressed ? ' ctrl-pan-ready' : ''}${panning ? ' panning' : ''}${draggingNodeId ? ' node-dragging' : ''}`}
           onPointerDown={handleCanvasPointerDown}
           onPointerMove={handleCanvasPointerMove}
           onPointerUp={handleCanvasPointerUp}
@@ -892,7 +909,7 @@ export function App() {
               return (
                 <div
                   key={node.id}
-                  className={`mindmap-node${selected ? ' selected' : ''}${node.id === ROOT_ID ? ' root' : ''}${previewPosition ? ` drop-${previewPosition}` : ''}`}
+                  className={`mindmap-node${selected ? ' selected' : ''}${node.id === ROOT_ID ? ' root' : ''}${previewPosition ? ` drop-${previewPosition} drop-target` : ''}${draggingNodeId === node.id ? ' dragging-source' : ''}`}
                   data-node-id={node.id}
                   style={{
                     left: layoutNode.x,
@@ -932,7 +949,7 @@ export function App() {
                     <span className="node-text">{node.text}</span>
                   )}
                   {node.note && <span className="note-dot" title="有备注" />}
-                  {!editing && !node.collapsed && (
+                  {!editing && !node.collapsed && !draggingNodeId && (
                     <button
                       type="button"
                       className="quick-create-button quick-create-child"
@@ -946,7 +963,7 @@ export function App() {
                       +
                     </button>
                   )}
-                  {!editing && node.id !== ROOT_ID && (
+                  {!editing && node.id !== ROOT_ID && !draggingNodeId && (
                     <button
                       type="button"
                       className="quick-create-button quick-create-sibling-before"
@@ -960,7 +977,7 @@ export function App() {
                       +
                     </button>
                   )}
-                  {!editing && node.id !== ROOT_ID && (
+                  {!editing && node.id !== ROOT_ID && !draggingNodeId && (
                     <button
                       type="button"
                       className="quick-create-button quick-create-sibling-after"
@@ -1077,15 +1094,14 @@ type NodeClipboard = {
   sourceId: string;
 };
 
-function resolveDropPosition(clientY: number, rect: DOMRect): DropPosition {
-  const ratio = (clientY - rect.top) / rect.height;
-  if (ratio < 0.33) {
-    return 'before';
+function collectNodeIds(node: MindMapNode): Set<string> {
+  const nodeIds = new Set<string>([node.id]);
+
+  for (const child of node.children) {
+    collectNodeIds(child).forEach((nodeId) => nodeIds.add(nodeId));
   }
-  if (ratio > 0.66) {
-    return 'after';
-  }
-  return 'inside';
+
+  return nodeIds;
 }
 
 function clamp(value: number, minimum: number, maximum: number): number {
