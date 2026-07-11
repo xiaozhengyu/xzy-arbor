@@ -17,6 +17,11 @@ body {
   min-height: 640px;
 }
 
+body.resizing-note-panel {
+  cursor: col-resize;
+  user-select: none;
+}
+
 button,
 input,
 textarea {
@@ -160,7 +165,6 @@ button:disabled:hover {
 
 .workspace {
   display: grid;
-  grid-template-columns: 1fr 320px;
   min-height: 0;
 }
 
@@ -403,6 +407,7 @@ button:disabled:hover {
 }
 
 .notes-panel {
+  position: relative;
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -410,11 +415,44 @@ button:disabled:hover {
   background: white;
 }
 
+.note-resize-handle {
+  position: absolute;
+  left: -5px;
+  top: 0;
+  z-index: 8;
+  width: 10px;
+  height: 100%;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.note-resize-handle::after {
+  position: absolute;
+  left: 4px;
+  top: 0;
+  width: 2px;
+  height: 100%;
+  background: transparent;
+  content: "";
+}
+
+.note-resize-handle:hover::after {
+  background: #2563eb;
+}
+
 .panel-heading {
   display: grid;
-  gap: 4px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
   padding: 18px;
   border-bottom: 1px solid #e2e8f0;
+}
+
+.panel-heading div {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
 }
 
 .panel-heading span {
@@ -428,6 +466,18 @@ button:disabled:hover {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.panel-collapse-button {
+  border-radius: 999px;
+  background: #e2e8f0;
+  color: #334155;
+  font-size: 12px;
+  padding: 7px 10px;
+}
+
+.panel-collapse-button:hover {
+  background: #cbd5e1;
 }
 
 .notes-panel textarea {
@@ -516,8 +566,3 @@ button:disabled:hover {
   padding: 7px 14px;
 }
 
-@media (max-width: 1100px) {
-  .workspace {
-    grid-template-columns: 1fr 280px;
-  }
-}

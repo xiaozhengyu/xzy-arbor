@@ -50,15 +50,17 @@ const zoomStep = 0.1;
 const minZoom = 0.35;
 const maxZoom = 2;
 const dragThreshold = 6;
+const defaultNotePanelWidth = 320;
 
 export function App() {
   const [history, setHistory] = useState(() => createHistory(createDefaultDocument()));
-  const [selectedId, setSelectedId] = useState(ROOT_ID);
+  const [selectedId, setSelectedId] = useState<string | null>(ROOT_ID);
   const [editingNodeId, setEditingNodeId] = useState<string | null>(null);
   const [editingText, setEditingText] = useState('');
   const [filePath, setFilePath] = useState<string | null>(null);
   const [dirty, setDirty] = useState(false);
   const [noteOpen, setNoteOpen] = useState(true);
+  const [notePanelWidth, setNotePanelWidth] = useState(defaultNotePanelWidth);
   const [recentFiles, setRecentFiles] = useState<RecentFileEntry[]>(() => loadRecentFiles());
   const [recentFilesOpen, setRecentFilesOpen] = useState(false);
   const [status, setStatus] = useState('就绪');
@@ -75,11 +77,13 @@ export function App() {
   const panningRef = useRef<{ startX: number; startY: number; viewport: Viewport } | null>(null);
   const dragRef = useRef<DragSession | null>(null);
   const dropPreviewRef = useRef<DropPreview | null>(null);
+  const noteResizeRef = useRef<NoteResizeSession | null>(null);
+  const stopNoteResizeRef = useRef<(() => void) | null>(null);
   const suppressClickRef = useRef(false);
 
   const mindMap = history.present;
   const layout = useMemo(() => computeRightTreeLayout(mindMap.root), [mindMap.root]);
-  const selectedNode = findNode(mindMap.root, selectedId) ?? mindMap.root;
+  const selectedNode = selectedId ? findNode(mindMap.root, selectedId) ?? null : null;
   const displayTitle = `${dirty ? '*' : ''}${getFileName(filePath)}`;
   const windowTitle = `XZY Arbor - ${displayTitle}`;
 
@@ -164,6 +168,12 @@ export function App() {
   }, []);
 
   useEffect(() => {
+    return () => {
+      stopNoteResizeRef.current?.();
+    };
+  }, []);
+
+  useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
       const target = event.target as HTMLElement | null;
       const isTextInput = isTextInputElement(target);
@@ -205,6 +215,10 @@ export function App() {
       }
 
       if (editingNodeId || isTextInput) {
+        return;
+      }
+
+      if (!selectedNode || !selectedId) {
         return;
       }
 
@@ -305,7 +319,9 @@ export function App() {
       setEditingText('');
       setDirty(true);
       setSelectedId((currentSelectedId) => (
-        findNode(nextHistory.present.root, currentSelectedId) ? currentSelectedId : ROOT_ID
+        currentSelectedId === null
+          ? null
+          : (findNode(nextHistory.present.root, currentSelectedId) ? currentSelectedId : ROOT_ID)
       ));
       updateStatus('已撤销上一步操作');
       return nextHistory;
@@ -313,6 +329,11 @@ export function App() {
   }
 
   function handleCopy() {
+    if (!selectedNode) {
+      updateStatus('请先选择一个节点');
+      return;
+    }
+
     setClipboard({
       type: 'copy',
       node: selectedNode,
@@ -322,6 +343,11 @@ export function App() {
   }
 
   function handleCut() {
+    if (!selectedNode) {
+      updateStatus('请先选择一个节点');
+      return;
+    }
+
     if (selectedNode.id === ROOT_ID) {
       updateStatus('根节点不能剪切');
       return;
@@ -336,6 +362,11 @@ export function App() {
   }
 
   function handlePaste() {
+    if (!selectedId) {
+      updateStatus('请先选择一个节点');
+      return;
+    }
+
     if (!clipboard) {
       updateStatus('当前没有可粘贴的节点');
       return;
@@ -372,7 +403,9 @@ export function App() {
       setEditingText('');
       setDirty(true);
       setSelectedId((currentSelectedId) => (
-        findNode(nextHistory.present.root, currentSelectedId) ? currentSelectedId : ROOT_ID
+        currentSelectedId === null
+          ? null
+          : (findNode(nextHistory.present.root, currentSelectedId) ? currentSelectedId : ROOT_ID)
       ));
       updateStatus('已重做上一步操作');
       return nextHistory;
@@ -640,7 +673,52 @@ export function App() {
   }
 
   function handleNoteChange(note: string) {
+    if (!selectedNode) {
+      return;
+    }
+
     updateDocument(updateNodeNote(mindMap, selectedNode.id, note));
+  }
+
+  function handleNoteResizePointerDown(event: React.PointerEvent<HTMLDivElement>) {
+    if (event.button !== 0) {
+      return;
+    }
+
+    event.preventDefault();
+    event.stopPropagation();
+
+    noteResizeRef.current = {
+      startX: event.clientX,
+      startWidth: notePanelWidth,
+    };
+    document.body.classList.add('resizing-note-panel');
+
+    function handleNoteResizePointerMove(moveEvent: PointerEvent) {
+      const resize = noteResizeRef.current;
+      if (!resize) {
+        return;
+      }
+
+      moveEvent.preventDefault();
+      const deltaX = moveEvent.clientX - resize.startX;
+      setNotePanelWidth(Math.max(0, resize.startWidth - deltaX));
+    }
+
+    function stopNoteResize() {
+      noteResizeRef.current = null;
+      stopNoteResizeRef.current = null;
+      document.body.classList.remove('resizing-note-panel');
+      window.removeEventListener('pointermove', handleNoteResizePointerMove);
+      window.removeEventListener('pointerup', stopNoteResize);
+      window.removeEventListener('pointercancel', stopNoteResize);
+    }
+
+    stopNoteResizeRef.current?.();
+    stopNoteResizeRef.current = stopNoteResize;
+    window.addEventListener('pointermove', handleNoteResizePointerMove);
+    window.addEventListener('pointerup', stopNoteResize);
+    window.addEventListener('pointercancel', stopNoteResize);
   }
 
   function handleNodePointerDown(event: React.PointerEvent<HTMLDivElement>, nodeId: string) {
@@ -732,6 +810,28 @@ export function App() {
     }
 
     setSelectedId(nodeId);
+  }
+
+  function handleCanvasClick(event: React.MouseEvent<HTMLElement>) {
+    if (suppressClickRef.current) {
+      suppressClickRef.current = false;
+      return;
+    }
+
+    if (event.ctrlKey) {
+      return;
+    }
+
+    const target = event.target as HTMLElement | SVGElement;
+    if (
+      target !== event.currentTarget &&
+      (target.closest('.zoom-controls') || target.closest('.canvas-help'))
+    ) {
+      return;
+    }
+
+    setSelectedId(null);
+    setNoteOpen(false);
   }
 
   function handleCanvasPointerDown(event: React.PointerEvent<HTMLDivElement>) {
@@ -860,15 +960,32 @@ export function App() {
           </div>
           <button type="button" onClick={() => void handleSave()}>保存</button>
           <button type="button" onClick={handleSaveAs}>另存为</button>
-          <button type="button" className="toolbar-muted-button" onClick={() => setNoteOpen((open) => !open)}>
+          <button
+            type="button"
+            className="toolbar-muted-button"
+            disabled={!selectedNode}
+            onClick={() => {
+              if (!selectedNode) {
+                return;
+              }
+
+              setNoteOpen((open) => !open);
+            }}
+          >
             {noteOpen ? '隐藏备注' : '显示备注'}
           </button>
         </div>
       </header>
 
-      <main className="workspace">
+      <main
+        className="workspace"
+        style={{
+          gridTemplateColumns: noteOpen ? `minmax(0, 1fr) ${notePanelWidth}px` : 'minmax(0, 1fr)',
+        }}
+      >
         <section
           className={`mindmap-canvas${ctrlPressed ? ' ctrl-pan-ready' : ''}${panning ? ' panning' : ''}${draggingNodeId ? ' node-dragging' : ''}`}
+          onClick={handleCanvasClick}
           onPointerDown={handleCanvasPointerDown}
           onPointerMove={handleCanvasPointerMove}
           onPointerUp={handleCanvasPointerUp}
@@ -903,7 +1020,7 @@ export function App() {
             </svg>
             {layout.nodes.map((layoutNode) => {
               const node = layoutNode.node;
-              const selected = selectedNode.id === node.id;
+              const selected = selectedId === node.id;
               const editing = editingNodeId === node.id;
               const previewPosition = dropPreview?.targetId === node.id ? dropPreview.position : null;
               return (
@@ -1023,11 +1140,23 @@ export function App() {
           </div>
         </section>
 
-        {noteOpen && (
-          <aside className="notes-panel">
+        {noteOpen && selectedNode && (
+          <aside className="notes-panel" style={{ width: notePanelWidth }}>
+            <div
+              className="note-resize-handle"
+              role="separator"
+              aria-label="调整备注侧栏宽度"
+              aria-orientation="vertical"
+              onPointerDown={handleNoteResizePointerDown}
+            />
             <div className="panel-heading">
-              <span>备注</span>
-              <strong>{selectedNode.text}</strong>
+              <div>
+                <span>备注</span>
+                <strong>{selectedNode.text}</strong>
+              </div>
+              <button type="button" className="panel-collapse-button" onClick={() => setNoteOpen(false)}>
+                收起
+              </button>
             </div>
             <textarea
               value={selectedNode.note}
@@ -1078,6 +1207,11 @@ type DragSession = {
   startX: number;
   startY: number;
   started: boolean;
+};
+
+type NoteResizeSession = {
+  startX: number;
+  startWidth: number;
 };
 
 type PendingDocumentAction =
