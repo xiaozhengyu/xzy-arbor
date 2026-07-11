@@ -1,5 +1,6 @@
 import { open, save } from '@tauri-apps/plugin-dialog';
 import { readTextFile, writeTextFile } from '@tauri-apps/plugin-fs';
+import { serializeMarkdownOutline } from './markdownOutline';
 import {
   parseMindMapDocument,
   serializeMindMapDocument,
@@ -84,6 +85,30 @@ export async function saveMindMapFileAs(document: MindMapDocument): Promise<stri
   return saveMindMapFile(document, null);
 }
 
+export async function exportMarkdownOutlineFile(
+  document: MindMapDocument,
+  sourcePath: string | null,
+): Promise<string | null> {
+  ensureTauriRuntime();
+
+  const targetPath = await chooseMarkdownExportPath(sourcePath);
+  if (!targetPath) {
+    return null;
+  }
+
+  try {
+    validateMindMapDocument(document);
+    await writeTextFile(targetPath, serializeMarkdownOutline(document));
+    return targetPath;
+  } catch (error) {
+    if (error instanceof MindMapDocumentError) {
+      throw error;
+    }
+
+    throw new MindMapDocumentError('WRITE_FAILED', '无法导出 Markdown 大纲');
+  }
+}
+
 function ensureTauriRuntime(): void {
   if (!isTauriRuntime()) {
     throw new MindMapDocumentError('WRITE_FAILED', '请在 Tauri 桌面应用中使用本地文件功能');
@@ -95,4 +120,26 @@ async function chooseSavePath(): Promise<string | null> {
     defaultPath: 'mindmap.json',
     filters: [{ name: 'Mind Map JSON', extensions: ['json'] }],
   });
+}
+
+async function chooseMarkdownExportPath(sourcePath: string | null): Promise<string | null> {
+  return save({
+    defaultPath: toMarkdownExportPath(sourcePath),
+    filters: [{ name: 'Markdown', extensions: ['md'] }],
+  });
+}
+
+function toMarkdownExportPath(sourcePath: string | null): string {
+  if (!sourcePath) {
+    return 'mindmap-outline.md';
+  }
+
+  const extensionIndex = sourcePath.lastIndexOf('.');
+  const separatorIndex = Math.max(sourcePath.lastIndexOf('/'), sourcePath.lastIndexOf('\\'));
+
+  if (extensionIndex > separatorIndex) {
+    return `${sourcePath.slice(0, extensionIndex)}.md`;
+  }
+
+  return `${sourcePath}.md`;
 }

@@ -9,6 +9,7 @@ import {
   undoHistory,
 } from './lib/history';
 import {
+  exportMarkdownOutlineFile,
   isTauriRuntime,
   openMindMapFile,
   openMindMapFileAtPath,
@@ -623,6 +624,19 @@ export function App() {
     }
   }
 
+  async function handleExportMarkdown() {
+    try {
+      const exportedPath = await exportMarkdownOutlineFile(mindMapRef.current, filePathRef.current);
+      if (!exportedPath) {
+        return;
+      }
+
+      updateStatus('已导出 Markdown 大纲');
+    } catch (error) {
+      updateStatus(toExportUserMessage(error));
+    }
+  }
+
   function handleAddChildFromButton(nodeId: string) {
     const node = createNode();
     updateDocument(addChild(mindMap, nodeId, node));
@@ -960,6 +974,7 @@ export function App() {
           </div>
           <button type="button" onClick={() => void handleSave()}>保存</button>
           <button type="button" onClick={handleSaveAs}>另存为</button>
+          <button type="button" onClick={() => void handleExportMarkdown()}>导出 Markdown</button>
           <button
             type="button"
             className="toolbar-muted-button"
@@ -1284,6 +1299,14 @@ function toSaveUserMessage(error: unknown): string {
   }
 
   return '保存失败，当前导图仍有未保存更改。';
+}
+
+function toExportUserMessage(error: unknown): string {
+  if (error instanceof MindMapDocumentError && error.code === 'WRITE_FAILED') {
+    return '导出 Markdown 失败，当前导图未受影响。';
+  }
+
+  return '导出 Markdown 失败，当前导图未受影响。';
 }
 
 function toUserMessage(error: unknown): string {
