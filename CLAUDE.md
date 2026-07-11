@@ -13,11 +13,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - Run one test file: `npx vitest run src/lib/tree.test.ts`
 - Run dependency audit: `npm audit`
 
-If the bash shell cannot find Cargo on this Windows machine, prefix Tauri commands with the Rust path:
+If the bash shell cannot find `cargo` or `tauri` on this Windows machine, first confirm the Cargo bin directory for the current user with `where cargo` in PowerShell/cmd, then prefix Tauri commands with that path. In Git Bash, a typical Cargo bin path looks like `/c/Users/<your-user>/.cargo/bin`:
 
 ```bash
-PATH="/c/Users/14158/.cargo/bin:$PATH" npm run tauri -- dev
-PATH="/c/Users/14158/.cargo/bin:$PATH" npm run tauri -- build
+PATH="/c/Users/<your-user>/.cargo/bin:$PATH" npm run tauri -- dev
+PATH="/c/Users/<your-user>/.cargo/bin:$PATH" npm run tauri -- build
 ```
 
 Tauri build outputs are generated under `src-tauri/target/release/bundle/` and are ignored by git.
