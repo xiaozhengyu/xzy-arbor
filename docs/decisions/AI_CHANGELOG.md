@@ -2,6 +2,11 @@
 
 ## 2026-07-11
 
+- 完成文档基线治理：更新 `README.md`、`docs/release-validation-checklist.md` 和 `docs/next-work-roadmap.md`，同步 Markdown 导出、模板 / 示例导图、最近文件、节点复制 / 剪切 / 粘贴、批量展开 / 折叠和备注侧栏效率等已实现能力；路线图将 P1 标记为完成，并将截图友好模式明确为下一项功能。
+- README 与发布清单的 Cargo 路径说明统一为 PowerShell 的 `$env:USERPROFILE\.cargo\bin` 和 Git Bash 的 `$HOME/.cargo/bin`，移除包含个人用户名的硬编码路径。
+- 为 MVP 需求规格和初始设计文档追加状态注记：保留其原始范围语境，并指出 Markdown 大纲导出已由后续规格实现；未修改其余历史非目标。
+- 新增 `docs/superpowers/specs/2026-07-11-documentation-baseline-governance-design.md`，记录当前事实来源、历史文档注记边界和本轮验证标准。
+- 已验证 Markdown 链接、过期 Markdown 非目标表述和硬编码 Rust 用户路径的文档搜索结果，以及 `git diff --check`。
 - 新增 `docs/spec/202607111623-template-example-files` 规格三件套，明确内置模板 / 示例导图的范围、工具栏入口、未保存确认复用边界，以及首版不做模板引擎、启动页和用户自定义模板。
 - 新增 `src/lib/templateDocuments.ts` 与 `src/lib/templateDocuments.test.ts`，提供 4 个高频模板和 1 个功能示例导图；模板源数据复用现有 `MindMapDocument` 结构，每次创建都会为非根节点重新生成 ID，并校验示例包含备注和折叠分支。
 - 调整 `src/App.tsx` 和 `src/styles/app.css`：工具栏新增“模板”下拉入口，模板选择会复用现有未保存确认流程，并在创建后重置历史记录、选中根节点、清空文件路径与应用内剪贴板；生成的模板导图不会写入最近文件列表，只有实际保存为 JSON 后才进入最近文件。

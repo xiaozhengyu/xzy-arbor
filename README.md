@@ -7,12 +7,15 @@ XZY Arbor 是一个轻量级右侧导图桌面应用，用于替代较重的 Min
 - 固定右向树导图布局
 - 节点创建、重命名、删除
 - 键盘操作：`Enter` 新建同级节点，`Tab` 新建子节点，`Delete` 删除节点
-- 拖拽调整同级顺序或移动到其他父节点下
-- 分支折叠与展开
-- 节点纯文本备注
-- 画布平移与缩放
-- JSON 文件保存、另存为和打开
-- 未保存更改提示
+- 鼠标悬停快速创建子节点或同级节点，拖拽可调整同级顺序或父子关系
+- 分支折叠与展开、批量展开与折叠，以及折叠后代数量提示
+- 节点子树的应用内复制、剪切和粘贴
+- 纯文本备注侧栏，支持收起和拖拽调宽
+- 以鼠标位置为锚点的画布缩放，以及 `Ctrl + 鼠标拖拽` 平移
+- JSON 导图的新建、保存、另存为和打开，以及最近文件列表
+- 将完整导图导出为 Markdown 层级列表（首版不导出备注）
+- 4 个内置模板（项目计划、会议记录、读书笔记、问题拆解）和 1 个示例导图
+- 撤销 / 重做、未保存更改提示、坏文件打开保护和保存失败保护
 
 ## 技术栈
 
@@ -29,10 +32,10 @@ XZY Arbor 是一个轻量级右侧导图桌面应用，用于替代较重的 Min
 - Rust/Cargo
 - Windows WebView2 Runtime
 
-如果当前 shell 找不到 `cargo`，可以先确认 Rust 默认安装目录是否在 PATH 中。Windows 默认路径通常是：
+如果 PowerShell 找不到 `cargo`，可临时补充 Rust 默认路径：
 
-```bash
-/c/Users/14158/.cargo/bin
+```powershell
+$env:PATH = "$env:USERPROFILE\.cargo\bin;$env:PATH"
 ```
 
 ## 安装依赖
@@ -55,10 +58,17 @@ npm run dev
 npm run tauri -- dev
 ```
 
-如果 `cargo` 未加入当前 bash 的 PATH，可以临时运行：
+如果 PowerShell 找不到 `cargo`，可先临时补充 Rust 默认路径：
+
+```powershell
+$env:PATH = "$env:USERPROFILE\.cargo\bin;$env:PATH"
+npm run tauri -- dev
+```
+
+Git Bash 可使用：
 
 ```bash
-PATH="/c/Users/14158/.cargo/bin:$PATH" npm run tauri -- dev
+PATH="$HOME/.cargo/bin:$PATH" npm run tauri -- dev
 ```
 
 ## 构建
@@ -75,10 +85,17 @@ npm run build
 npm run tauri -- build
 ```
 
-临时指定 Rust PATH：
+如果 PowerShell 找不到 `cargo`，可临时补充 Rust 默认路径：
+
+```powershell
+$env:PATH = "$env:USERPROFILE\.cargo\bin;$env:PATH"
+npm run tauri -- build
+```
+
+Git Bash 可使用：
 
 ```bash
-PATH="/c/Users/14158/.cargo/bin:$PATH" npm run tauri -- build
+PATH="$HOME/.cargo/bin:$PATH" npm run tauri -- build
 ```
 
 构建成功后，安装包会生成在：
@@ -108,6 +125,7 @@ npm audit
 - 接口契约：`docs/spec/202606291633-mvp-version/02_interface.md`
 - 实施方案：`docs/spec/202606291633-mvp-version/03_implementation.md`
 - 发布验证清单：`docs/release-validation-checklist.md`
+- 后续工作路线图：`docs/next-work-roadmap.md`
 - 变更审计：`docs/decisions/AI_CHANGELOG.md`
 
 ## 文件格式
@@ -136,11 +154,12 @@ npm audit
 
 ## 非目标
 
-第一版暂不支持：
+当前暂不支持：
 
 - 自由画布
-- 图片、SVG、Markdown 导出
+- 图片或 SVG 导出
 - 云同步或多人协作
 - 多标签页
-- 主题样式、图标、附件和富文本备注
+- 主题样式编辑、图标、附件和富文本备注
+- 插件系统
 - macOS 或 Linux 打包
