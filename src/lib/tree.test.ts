@@ -238,4 +238,66 @@ describe('document validation', () => {
   it('rejects unsupported versions', () => {
     expect(() => validateMindMapDocument({ ...createTestDocument(), version: 2 })).toThrow(MindMapDocumentError);
   });
+
+  it.each([
+    undefined,
+    null,
+    [],
+    { x: '0', y: 0, zoom: 1 },
+    { x: 0, y: '0', zoom: 1 },
+    { x: 0, y: 0, zoom: '1' },
+    { x: Number.NaN, y: 0, zoom: 1 },
+    { x: Number.POSITIVE_INFINITY, y: 0, zoom: 1 },
+    { x: 0, y: Number.NEGATIVE_INFINITY, zoom: 1 },
+    { x: 0, y: 0, zoom: 0 },
+    { x: 0, y: 0, zoom: -1 },
+  ])('rejects an invalid viewport: %j', (viewport) => {
+    expectInvalidDocument({ ...createTestDocument(), viewport });
+  });
+
+  it.each([
+    { field: 'id', value: 1 },
+    { field: 'text', value: null },
+    { field: 'note', value: false },
+    { field: 'collapsed', value: 'false' },
+    { field: 'children', value: null },
+    { field: 'children', value: {} },
+    { field: 'children', value: [null] },
+  ])('rejects an invalid node $field field', ({ field, value }) => {
+    const document = createTestDocument();
+    const root = { ...document.root, [field]: value };
+
+    expectInvalidDocument({ ...document, root });
+  });
+
+  it('rejects duplicate ids between a root and descendant', () => {
+    const document = createTestDocument();
+    document.root.children[0].id = ROOT_ID;
+
+    expectInvalidDocument(document);
+  });
+
+  it('rejects duplicate ids between siblings', () => {
+    const document = createTestDocument();
+    document.root.children[1].id = 'a';
+
+    expectInvalidDocument(document);
+  });
+
+  it('rejects duplicate ids across different branches', () => {
+    const document = createTestDocument();
+    document.root.children[1].children.push(createNode('Duplicate', 'a1'));
+
+    expectInvalidDocument(document);
+  });
 });
+
+function expectInvalidDocument(value: unknown): void {
+  try {
+    validateMindMapDocument(value);
+    throw new Error('Expected document validation to fail');
+  } catch (error) {
+    expect(error).toBeInstanceOf(MindMapDocumentError);
+    expect(error).toMatchObject({ code: 'INVALID_DOCUMENT' });
+  }
+}

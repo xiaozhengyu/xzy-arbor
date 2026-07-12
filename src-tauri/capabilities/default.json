@@ -3,9 +3,12 @@
   "description": "Default desktop permissions for local mind map files",
   "windows": ["main"],
   "permissions": [
-    "core:default",
-    "dialog:default",
-    "fs:default",
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "core:window:allow-set-title",
+    "core:window:allow-destroy",
+    "dialog:allow-open",
+    "dialog:allow-save",
     "fs:read-files",
     "fs:write-files"
   ]

@@ -1,5 +1,6 @@
 import { open, save } from '@tauri-apps/plugin-dialog';
 import { readTextFile, writeTextFile } from '@tauri-apps/plugin-fs';
+import { defaultMindMapFileName, toMarkdownExportPath } from './filePaths';
 import { serializeMarkdownOutline } from './markdownOutline';
 import {
   parseMindMapDocument,
@@ -117,7 +118,7 @@ function ensureTauriRuntime(): void {
 
 async function chooseSavePath(): Promise<string | null> {
   return save({
-    defaultPath: 'mindmap.json',
+    defaultPath: defaultMindMapFileName,
     filters: [{ name: 'Mind Map JSON', extensions: ['json'] }],
   });
 }
@@ -127,19 +128,4 @@ async function chooseMarkdownExportPath(sourcePath: string | null): Promise<stri
     defaultPath: toMarkdownExportPath(sourcePath),
     filters: [{ name: 'Markdown', extensions: ['md'] }],
   });
-}
-
-function toMarkdownExportPath(sourcePath: string | null): string {
-  if (!sourcePath) {
-    return 'mindmap-outline.md';
-  }
-
-  const extensionIndex = sourcePath.lastIndexOf('.');
-  const separatorIndex = Math.max(sourcePath.lastIndexOf('/'), sourcePath.lastIndexOf('\\'));
-
-  if (extensionIndex > separatorIndex) {
-    return `${sourcePath.slice(0, extensionIndex)}.md`;
-  }
-
-  return `${sourcePath}.md`;
 }

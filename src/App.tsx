@@ -1,6 +1,20 @@
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ScreenshotModeExit } from './components/ScreenshotModeExit';
+import { MindMapCanvas, type DropPreview } from './components/MindMapCanvas';
+import { NotesPanel } from './components/NotesPanel';
+import { StatusBar } from './components/StatusBar';
+import { Toolbar } from './components/Toolbar';
+import {
+  UnsavedChangesDialog,
+  type UnsavedDecision,
+} from './components/UnsavedChangesDialog';
+import {
+  toExportUserMessage,
+  toOpenUserMessage,
+  toSaveUserMessage,
+  toTemplateUserMessage,
+  toUserMessage,
+} from './lib/fileErrorMessages';
 import {
   createHistory,
   recordHistory,
@@ -49,7 +63,6 @@ import {
   updateNodeNote,
   updateNodeText,
   updateViewport,
-  type DropPosition,
 } from './lib/tree';
 import { MindMapDocument, MindMapDocumentError, MindMapNode, Viewport } from './lib/types';
 
@@ -70,8 +83,6 @@ export function App() {
   const [noteOpen, setNoteOpen] = useState(true);
   const [notePanelWidth, setNotePanelWidth] = useState(defaultNotePanelWidth);
   const [recentFiles, setRecentFiles] = useState<RecentFileEntry[]>(() => loadRecentFiles());
-  const [recentFilesOpen, setRecentFilesOpen] = useState(false);
-  const [templatesOpen, setTemplatesOpen] = useState(false);
   const [status, setStatus] = useState('就绪');
   const [clipboard, setClipboard] = useState<NodeClipboard | null>(null);
   const [ctrlPressed, setCtrlPressed] = useState(false);
@@ -312,8 +323,6 @@ export function App() {
     stopNoteResizeRef.current?.();
     panningRef.current = null;
     setPanning(false);
-    setRecentFilesOpen(false);
-    setTemplatesOpen(false);
     setScreenshotViewport({ ...mindMap.viewport });
     setScreenshotMode(true);
     showScreenshotExitTemporarily();
@@ -649,26 +658,18 @@ export function App() {
   }
 
   function handleNew() {
-    setRecentFilesOpen(false);
-    setTemplatesOpen(false);
     requestDocumentAction({ type: 'new' });
   }
 
   function handleOpen() {
-    setRecentFilesOpen(false);
-    setTemplatesOpen(false);
     requestDocumentAction({ type: 'open' });
   }
 
   function handleOpenRecent(path: string) {
-    setRecentFilesOpen(false);
-    setTemplatesOpen(false);
     requestDocumentAction({ type: 'openRecent', path });
   }
 
   function handleCreateFromTemplate(templateId: BuiltInTemplateId) {
-    setRecentFilesOpen(false);
-    setTemplatesOpen(false);
     requestDocumentAction({ type: 'template', templateId });
   }
 
@@ -1050,113 +1051,34 @@ export function App() {
 
   return (
     <div className={`app-shell${screenshotMode ? ' screenshot-mode' : ''}`}>
-      {!screenshotMode && <header className="toolbar">
-        <div>
-          <h1>XZY Arbor</h1>
-          <p>{displayTitle}</p>
-        </div>
-        <div className="toolbar-actions">
-          <button type="button" onClick={handleUndo} disabled={history.past.length === 0}>撤销</button>
-          <button type="button" onClick={handleRedo} disabled={history.future.length === 0}>重做</button>
-          <button type="button" onClick={handleExpandAll}>展开全部</button>
-          <button type="button" onClick={handleCollapseAll}>折叠全部</button>
-          <button type="button" onClick={handleNew}>新建</button>
-          <button type="button" onClick={handleOpen}>打开</button>
-          <div className="recent-files-menu">
-            <button
-              type="button"
-              onClick={() => {
-                setTemplatesOpen(false);
-                setRecentFilesOpen((open) => !open);
-              }}
-            >
-              最近文件
-            </button>
-            {recentFilesOpen && (
-              <>
-                <button
-                  type="button"
-                  className="recent-files-backdrop"
-                  aria-label="关闭最近文件列表"
-                  onClick={() => setRecentFilesOpen(false)}
-                />
-                <section className="recent-files-panel" aria-label="最近文件">
-                  {recentFiles.length === 0 ? (
-                    <p className="recent-files-empty">还没有最近文件</p>
-                  ) : (
-                    recentFiles.map((entry) => (
-                      <button
-                        key={entry.path}
-                        type="button"
-                        className="recent-file-item"
-                        onClick={() => handleOpenRecent(entry.path)}
-                      >
-                        <strong>{getFileName(entry.path)}</strong>
-                        <span>{entry.path}</span>
-                      </button>
-                    ))
-                  )}
-                </section>
-              </>
-            )}
-          </div>
-          <div className="template-menu">
-            <button
-              type="button"
-              onClick={() => {
-                setRecentFilesOpen(false);
-                setTemplatesOpen((open) => !open);
-              }}
-            >
-              模板
-            </button>
-            {templatesOpen && (
-              <>
-                <button
-                  type="button"
-                  className="recent-files-backdrop"
-                  aria-label="关闭模板列表"
-                  onClick={() => setTemplatesOpen(false)}
-                />
-                <section className="template-panel" aria-label="模板与示例文件">
-                  {builtInTemplates.map((template) => (
-                    <button
-                      key={template.id}
-                      type="button"
-                      className="template-item"
-                      onClick={() => handleCreateFromTemplate(template.id)}
-                    >
-                      <span className="template-item-kicker">
-                        {template.kind === 'example' ? '示例导图' : '内置模板'}
-                      </span>
-                      <strong>{template.title}</strong>
-                      <span>{template.description}</span>
-                    </button>
-                  ))}
-                </section>
-              </>
-            )}
-          </div>
-          <button type="button" onClick={() => void handleSave()}>保存</button>
-          <button type="button" onClick={handleSaveAs}>另存为</button>
-          <button type="button" onClick={() => void handleExportMarkdown()}>导出 Markdown</button>
-          <button type="button" onClick={enterScreenshotMode}>截图模式</button>
-          <button
-            type="button"
-            className="toolbar-muted-button"
-            disabled={!selectedNode}
-            onClick={() => {
-              if (!selectedNode) {
-                return;
-              }
-
+      {!screenshotMode && (
+        <Toolbar
+          title={displayTitle}
+          canUndo={history.past.length > 0}
+          canRedo={history.future.length > 0}
+          hasSelectedNode={Boolean(selectedNode)}
+          noteOpen={noteOpen}
+          recentFiles={recentFiles}
+          templates={builtInTemplates}
+          onUndo={handleUndo}
+          onRedo={handleRedo}
+          onExpandAll={handleExpandAll}
+          onCollapseAll={handleCollapseAll}
+          onNew={handleNew}
+          onOpen={handleOpen}
+          onOpenRecent={handleOpenRecent}
+          onSelectTemplate={handleCreateFromTemplate}
+          onSave={handleSave}
+          onSaveAs={handleSaveAs}
+          onExportMarkdown={handleExportMarkdown}
+          onEnterScreenshotMode={enterScreenshotMode}
+          onToggleNotes={() => {
+            if (selectedNode) {
               setNoteOpen((open) => !open);
-            }}
-          >
-            {noteOpen ? '隐藏备注' : '显示备注'}
-          </button>
-        </div>
-      </header>}
+            }
+          }}
+        />
+      )}
 
       <main
         className="workspace"
@@ -1166,234 +1088,60 @@ export function App() {
             : 'minmax(0, 1fr)',
         }}
       >
-        <section
-          className={`mindmap-canvas${ctrlPressed ? ' ctrl-pan-ready' : ''}${panning ? ' panning' : ''}${draggingNodeId ? ' node-dragging' : ''}`}
-          onClick={handleCanvasClick}
-          onPointerDown={handleCanvasPointerDown}
-          onPointerMove={handleCanvasPointerMove}
-          onPointerUp={handleCanvasPointerUp}
+        <MindMapCanvas
+          layout={layout}
+          viewport={activeViewport}
+          zoomStep={zoomStep}
+          selectedId={selectedId}
+          editingNodeId={editingNodeId}
+          editingText={editingText}
+          dropPreview={dropPreview}
+          draggingNodeId={draggingNodeId}
+          ctrlPressed={ctrlPressed}
+          panning={panning}
+          screenshotMode={screenshotMode}
+          screenshotExitVisible={screenshotExitVisible}
+          onCanvasClick={handleCanvasClick}
+          onCanvasPointerDown={handleCanvasPointerDown}
+          onCanvasPointerMove={handleCanvasPointerMove}
+          onCanvasPointerUp={handleCanvasPointerUp}
           onWheel={handleWheel}
-        >
-          {!screenshotMode && <div className="canvas-help">
-            Enter 同级 · Tab 子级 · Delete 删除 · Ctrl + 拖拽画布平移
-          </div>}
-          {!screenshotMode && <div className="zoom-controls">
-            <button type="button" onClick={() => handleZoom(-zoomStep)}>-</button>
-            <span>{Math.round(mindMap.viewport.zoom * 100)}%</span>
-            <button type="button" onClick={() => handleZoom(zoomStep)}>+</button>
-          </div>}
-          <div
-            className="map-content"
-            style={{
-              width: layout.width,
-              height: layout.height,
-              transform: `translate(${activeViewport.x}px, ${activeViewport.y}px) scale(${activeViewport.zoom})`,
-            }}
-          >
-            <svg className="edges" width={layout.width} height={layout.height}>
-              {layout.edges.map((edge) => {
-                const midX = (edge.fromX + edge.toX) / 2;
-                return (
-                  <path
-                    key={edge.id}
-                    d={`M ${edge.fromX} ${edge.fromY} L ${midX} ${edge.fromY} L ${midX} ${edge.toY} L ${edge.toX} ${edge.toY}`}
-                  />
-                );
-              })}
-            </svg>
-            {layout.nodes.map((layoutNode) => {
-              const node = layoutNode.node;
-              const selected = !screenshotMode && selectedId === node.id;
-              const editing = !screenshotMode && editingNodeId === node.id;
-              const previewPosition = dropPreview?.targetId === node.id ? dropPreview.position : null;
-              return (
-                <div
-                  key={node.id}
-                  className={`mindmap-node${selected ? ' selected' : ''}${node.id === ROOT_ID ? ' root' : ''}${previewPosition ? ` drop-${previewPosition} drop-target` : ''}${draggingNodeId === node.id ? ' dragging-source' : ''}`}
-                  data-node-id={node.id}
-                  style={{
-                    left: layoutNode.x,
-                    top: layoutNode.y,
-                    width: layoutNode.width,
-                    height: layoutNode.height,
-                  }}
-                  onClick={(event) => handleNodeClick(event, node.id)}
-                  onDoubleClick={(event) => {
-                    if (screenshotMode) {
-                      return;
-                    }
-                    event.stopPropagation();
-                    startEditing(node);
-                  }}
-                  onPointerDown={(event) => handleNodePointerDown(event, node.id)}
-                  onPointerMove={handleNodePointerMove}
-                  onPointerUp={handleNodePointerUp}
-                  onPointerCancel={handleNodePointerCancel}
-                >
-                  {editing ? (
-                    <input
-                      className="node-editor"
-                      value={editingText}
-                      autoFocus
-                      onChange={(event) => setEditingText(event.target.value)}
-                      onBlur={commitEditing}
-                      onKeyDown={(event) => {
-                        if (event.key === 'Enter') {
-                          event.preventDefault();
-                          commitEditing();
-                        }
-                        if (event.key === 'Escape') {
-                          event.preventDefault();
-                          cancelEditing();
-                        }
-                      }}
-                    />
-                  ) : (
-                    <span className="node-text">{node.text}</span>
-                  )}
-                  {!screenshotMode && node.note && <span className="note-dot" title="有备注" />}
-                  {!screenshotMode && !editing && !node.collapsed && !draggingNodeId && (
-                    <button
-                      type="button"
-                      className="quick-create-button quick-create-child"
-                      aria-label="添加子节点"
-                      onPointerDown={(event) => event.stopPropagation()}
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        handleAddChildFromButton(node.id);
-                      }}
-                    >
-                      +
-                    </button>
-                  )}
-                  {!screenshotMode && !editing && node.id !== ROOT_ID && !draggingNodeId && (
-                    <button
-                      type="button"
-                      className="quick-create-button quick-create-sibling-before"
-                      aria-label="在前面添加同级节点"
-                      onPointerDown={(event) => event.stopPropagation()}
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        handleAddSiblingBeforeFromButton(node.id);
-                      }}
-                    >
-                      +
-                    </button>
-                  )}
-                  {!screenshotMode && !editing && node.id !== ROOT_ID && !draggingNodeId && (
-                    <button
-                      type="button"
-                      className="quick-create-button quick-create-sibling-after"
-                      aria-label="在后面添加同级节点"
-                      onPointerDown={(event) => event.stopPropagation()}
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        handleAddSiblingFromButton(node.id);
-                      }}
-                    >
-                      +
-                    </button>
-                  )}
-                </div>
-              );
-            })}
-            {!screenshotMode && layout.nodes.map((layoutNode) => {
-              const node = layoutNode.node;
-              if (node.children.length === 0) {
-                return null;
-              }
-
-              return (
-                <button
-                  key={`collapse-${node.id}`}
-                  type="button"
-                  className="collapse-button"
-                  aria-label={node.collapsed ? '展开分支' : '折叠分支'}
-                  style={{
-                    left: layoutNode.x + layoutNode.width + 12,
-                    top: layoutNode.y + layoutNode.height / 2,
-                  }}
-                  onPointerDown={(event) => event.stopPropagation()}
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    handleToggleCollapse(node.id);
-                  }}
-                >
-                  {node.collapsed ? layoutNode.hiddenCount : '-'}
-                </button>
-              );
-            })}
-          </div>
-          {screenshotMode && (
-            <ScreenshotModeExit
-              visible={screenshotExitVisible}
-              onExit={exitScreenshotMode}
-              onKeepVisible={keepScreenshotExitVisible}
-              onResumeAutoHide={showScreenshotExitTemporarily}
-            />
-          )}
-        </section>
+          onZoom={handleZoom}
+          onNodeClick={handleNodeClick}
+          onStartEditing={startEditing}
+          onNodePointerDown={handleNodePointerDown}
+          onNodePointerMove={handleNodePointerMove}
+          onNodePointerUp={handleNodePointerUp}
+          onNodePointerCancel={handleNodePointerCancel}
+          onEditingTextChange={setEditingText}
+          onCommitEditing={commitEditing}
+          onCancelEditing={cancelEditing}
+          onAddChild={handleAddChildFromButton}
+          onAddSiblingBefore={handleAddSiblingBeforeFromButton}
+          onAddSiblingAfter={handleAddSiblingFromButton}
+          onToggleCollapse={handleToggleCollapse}
+          onExitScreenshotMode={exitScreenshotMode}
+          onKeepScreenshotExitVisible={keepScreenshotExitVisible}
+          onResumeScreenshotExitAutoHide={showScreenshotExitTemporarily}
+        />
 
         {!screenshotMode && noteOpen && selectedNode && (
-          <aside className="notes-panel" style={{ width: notePanelWidth }}>
-            <div
-              className="note-resize-handle"
-              role="separator"
-              aria-label="调整备注侧栏宽度"
-              aria-orientation="vertical"
-              onPointerDown={handleNoteResizePointerDown}
-            />
-            <div className="panel-heading">
-              <div>
-                <span>备注</span>
-                <strong>{selectedNode.text}</strong>
-              </div>
-              <button type="button" className="panel-collapse-button" onClick={() => setNoteOpen(false)}>
-                收起
-              </button>
-            </div>
-            <textarea
-              value={selectedNode.note}
-              onChange={(event) => handleNoteChange(event.target.value)}
-              placeholder="为当前节点添加纯文本备注..."
-            />
-          </aside>
+          <NotesPanel
+            node={selectedNode}
+            width={notePanelWidth}
+            onNoteChange={handleNoteChange}
+            onCollapse={() => setNoteOpen(false)}
+            onResizePointerDown={handleNoteResizePointerDown}
+          />
         )}
       </main>
 
-      {!screenshotMode && <footer className="statusbar">
-        <span>{status}</span>
-        <span>{dirty ? '有未保存更改' : '所有更改已保存'}</span>
-      </footer>}
+      {!screenshotMode && <StatusBar status={status} dirty={dirty} />}
 
-      {pendingAction && (
-        <div className="dialog-backdrop">
-          <section className="confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="unsaved-dialog-title">
-            <div>
-              <span className="dialog-kicker">未保存更改</span>
-              <h2 id="unsaved-dialog-title">当前导图有未保存更改</h2>
-              <p>继续操作前，请选择保存当前导图、放弃更改或取消操作。</p>
-            </div>
-            <div className="dialog-actions">
-              <button type="button" onClick={() => void handleUnsavedDecision('save')}>保存</button>
-              <button type="button" className="secondary-button" onClick={() => void handleUnsavedDecision('discard')}>
-                放弃更改
-              </button>
-              <button type="button" className="ghost-button" onClick={() => void handleUnsavedDecision('cancel')}>
-                取消
-              </button>
-            </div>
-          </section>
-        </div>
-      )}
+      <UnsavedChangesDialog open={Boolean(pendingAction)} onDecision={handleUnsavedDecision} />
     </div>
   );
 }
-
-type DropPreview = {
-  targetId: string;
-  position: DropPosition;
-};
 
 type DragSession = {
   sourceId: string;
@@ -1414,8 +1162,6 @@ type PendingDocumentAction =
   | { type: 'openRecent'; path: string }
   | { type: 'template'; templateId: BuiltInTemplateId }
   | { type: 'close' };
-
-type UnsavedDecision = 'save' | 'discard' | 'cancel';
 
 type NodeClipboard = {
   type: 'copy' | 'cut';
@@ -1448,63 +1194,4 @@ function isTextInputElement(target: HTMLElement | null): boolean {
 
 function getFileName(path: string | null): string {
   return path ? path.split(/[\\/]/).pop() || path : '未命名导图';
-}
-
-function toOpenUserMessage(error: unknown): string {
-  if (error instanceof MindMapDocumentError) {
-    if (error.code === 'INVALID_JSON') {
-      return '所选文件不是有效的 JSON，当前导图未被替换。';
-    }
-    if (error.code === 'UNSUPPORTED_VERSION') {
-      return '所选导图版本暂不支持，当前导图未被替换。';
-    }
-    if (error.code === 'INVALID_DOCUMENT') {
-      return '所选文件不是合法的 XZY Arbor 导图，当前导图未被替换。';
-    }
-    if (error.code === 'READ_FAILED') {
-      return '读取文件失败，当前导图未被替换。';
-    }
-  }
-
-  if (error instanceof Error) {
-    return `${error.message}，当前导图未被替换。`;
-  }
-
-  return '打开失败，当前导图未被替换。';
-}
-
-function toSaveUserMessage(error: unknown): string {
-  if (error instanceof MindMapDocumentError && error.code === 'WRITE_FAILED') {
-    return '保存失败，当前导图仍有未保存更改。';
-  }
-
-  return '保存失败，当前导图仍有未保存更改。';
-}
-
-function toExportUserMessage(error: unknown): string {
-  if (error instanceof MindMapDocumentError && error.code === 'WRITE_FAILED') {
-    return '导出 Markdown 失败，当前导图未受影响。';
-  }
-
-  return '导出 Markdown 失败，当前导图未受影响。';
-}
-
-function toTemplateUserMessage(error: unknown): string {
-  if (error instanceof MindMapDocumentError && error.code === 'INVALID_DOCUMENT') {
-    return '模板数据无效，当前导图未被替换。';
-  }
-
-  return '模板创建失败，当前导图未被替换。';
-}
-
-function toUserMessage(error: unknown): string {
-  if (error instanceof MindMapDocumentError) {
-    return error.message;
-  }
-
-  if (error instanceof Error) {
-    return error.message;
-  }
-
-  return '操作失败';
 }

@@ -41,16 +41,14 @@ src-tauri/tauri.conf.json -> version
 按顺序执行：
 
 ```bash
-npm test
-npm run build
+npm run check
 npm audit
 npm run tauri -- build
 ```
 
 通过口径：
 
-- `npm test`：所有单元测试通过。
-- `npm run build`：TypeScript 与 Vite 构建通过。
+- `npm run check`：所有单元测试、TypeScript 检查与 Vite 生产构建通过。
 - `npm audit`：无未处理的阻断级安全问题；如有告警，在发布记录中写明处理结论。
 - `npm run tauri -- build`：Tauri 打包成功，生成 Windows 安装包。
 
@@ -123,6 +121,7 @@ Get-ChildItem src-tauri\target\release\bundle -Recurse | Select-Object FullName,
 | S19 | Markdown 导出 | 可将完整树导出为 `.md` 层级列表；折叠分支仍完整导出，备注不写入文件 |  |  |
 | S20 | 模板与示例导图 | 可创建 4 个内置模板和 1 个示例导图；有未保存更改时复用确认流程 |  |  |
 | S21 | 截图友好模式 | 进入后隐藏编辑界面和选中态，可临时缩放 / 平移；退出提示自动淡出并可由鼠标唤回，`Esc` 退出后原视口、未保存状态和历史不变 |  |  |
+| S22 | 重复 ID 文件保护 | 打开包含任意层级重复节点 ID 的导图时提示文件非法，当前导图不被替换 |  |  |
 
 ## 6. 发布验证记录模板
 
@@ -136,8 +135,7 @@ commit：
 版本号：
 
 自动检查：
-- npm test：
-- npm run build：
+- npm run check：
 - npm audit：
 - npm run tauri -- build：
 
@@ -159,6 +157,6 @@ commit：
 
 - 任一自动检查命令失败，默认暂缓发布。
 - 安装包缺失、大小为 0、版本号不一致或产物时间异常，默认暂缓发布。
-- S01、S11、S12、S15、S16、S17、S18、S19、S20 任一失败，默认暂缓发布。
+- S01、S11、S12、S15、S16、S17、S18、S19、S20、S22 任一失败，默认暂缓发布。
 - 其他冒烟失败可按影响范围决定是否暂缓，但必须记录原因和后续处理计划。
 - 如果发布配置、bundle target 或产物命名发生变化，同步更新本文和对应 spec。

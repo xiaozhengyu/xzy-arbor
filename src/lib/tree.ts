@@ -242,7 +242,28 @@ export function validateMindMapDocument(value: unknown): MindMapDocument {
     throw new MindMapDocumentError('INVALID_DOCUMENT', '文件不是有效导图文件');
   }
 
+  if (hasDuplicateNodeId(value.root)) {
+    throw new MindMapDocumentError('INVALID_DOCUMENT', '文件包含重复的节点 ID');
+  }
+
   return value as MindMapDocument;
+}
+
+function hasDuplicateNodeId(root: MindMapNode): boolean {
+  const seenIds = new Set<string>();
+  const nodes = [root];
+
+  while (nodes.length > 0) {
+    const node = nodes.pop()!;
+    if (seenIds.has(node.id)) {
+      return true;
+    }
+
+    seenIds.add(node.id);
+    nodes.push(...node.children);
+  }
+
+  return false;
 }
 
 function updateNodeCollapse(node: MindMapNode, collapsed: boolean, collapseDescendants = false): MindMapNode {

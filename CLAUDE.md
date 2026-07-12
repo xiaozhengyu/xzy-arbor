@@ -10,6 +10,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - Build frontend: `npm run build`
 - Build Windows desktop installers: `npm run tauri -- build`
 - Run all tests: `npm test`
+- Run the standard test + production build gate: `npm run check`
 - Run one test file: `npx vitest run src/lib/tree.test.ts`
 - Run dependency audit: `npm audit`
 
@@ -28,12 +29,13 @@ XZY Arbor is a Tauri 2 + React 19 + TypeScript desktop app for fixed right-orien
 
 The frontend owns the mind map editing model and UI:
 
-- `src/App.tsx` coordinates application state, keyboard shortcuts, drag/drop, viewport updates, note editing, unsaved state, and Tauri file actions.
+- `src/App.tsx` coordinates application state, keyboard shortcuts, drag/drop, viewport updates, note editing, unsaved state, and Tauri file actions; view rendering is split across `src/components/`.
+- `src/components/Toolbar.tsx`, `MindMapCanvas.tsx`, `MindMapNodeView.tsx`, `NotesPanel.tsx`, and the smaller menu/dialog/status components own the main UI boundaries without duplicating document state.
 - `src/lib/types.ts` defines the versioned JSON document shape and error codes.
 - `src/lib/tree.ts` contains pure tree/document operations: create, add sibling/child, delete, move, update text/note, toggle collapse, viewport update, serialize, parse, and validate.
 - `src/lib/layout.ts` computes the visible fixed right-oriented tree layout from the current tree and collapse state. Node coordinates are not persisted.
-- `src/lib/fileStorage.ts` wraps Tauri dialog/fs plugins for JSON open, save, and save-as.
-- `src/lib/tree.test.ts` covers tree operations and document validation.
+- `src/lib/fileStorage.ts` wraps Tauri dialog/fs plugins; `filePaths.ts` and `fileErrorMessages.ts` keep path and message policy independently testable.
+- `src/lib/tree.test.ts` covers tree operations and document validation, while `layout.test.ts` covers visible tree geometry and collapse behavior.
 
 The Tauri shell is intentionally thin:
 
