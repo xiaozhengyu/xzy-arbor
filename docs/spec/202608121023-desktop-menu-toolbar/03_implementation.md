@@ -2,7 +2,7 @@
 
 ## 目标复述
 
-把顶部平铺工具栏改为“菜单 + 文档标题 + 高频图标”的桌面式结构。低频操作进入 `文件`、`编辑`、`视图` 菜单；撤销、重做、展开全部、折叠全部、保存保留为右侧图标按钮，并使用 `lucide-react` 开源图标。
+把顶部平铺工具栏改为“菜单 + 文档标题 + 高频图标”的桌面式结构。低频操作进入 `文件`、`编辑`、`视图` 菜单；`帮助` 菜单承载使用提示；撤销、重做、展开全部、折叠全部、保存保留为右侧图标按钮，并使用 `lucide-react` 开源图标。
 
 ## 变更范围
 
@@ -15,6 +15,7 @@
 - `package.json` / `package-lock.json` — 新增 `lucide-react`。
 - `src/components/Toolbar.tsx` — 使用 `MenuBar` 和高频图标按钮。
 - `src/App.tsx` — 新增退出动作并传给 `Toolbar`。
+- `src/components/MindMapCanvas.tsx` — 移除画布左上角常驻快捷键提示。
 - `src/styles/app.css` — 新增菜单栏、下拉菜单、文件子列表和图标按钮样式。
 - `docs/decisions/AI_CHANGELOG.md` — 记录实现与验证。
 
@@ -55,7 +56,7 @@ npm install lucide-react
 
 ### Step 2：新增 MenuBar
 
-`MenuBar` 渲染 `文件`、`编辑`、`视图` 三个菜单按钮，并持有 `openMenu` 与 `fileSection`。
+`MenuBar` 渲染 `文件`、`编辑`、`视图`、`帮助` 四个菜单按钮，并持有 `openMenu` 与 `fileSection`。
 
 文件菜单根页面包含：
 
@@ -69,6 +70,8 @@ npm install lucide-react
 - 退出
 
 最近文件子列表复用现有空状态与条目样式；模板子列表复用现有类型标签、标题和描述样式。点击菜单外部遮罩、选择菜单项或再次点击当前菜单时关闭菜单。
+
+帮助菜单使用静态使用提示列表，不触发文件或文档操作。
 
 ### Step 3：更新 Toolbar
 
@@ -95,7 +98,13 @@ function handleExit() {
 
 `.toolbar` 改为三区网格布局：菜单、标题、图标动作。菜单下拉和文件子列表复用现有浮层风格，图标按钮使用弱背景色，保存图标使用主按钮色。
 
-### Step 6：移除旧组件
+同时移除 `.canvas-help` 样式，新增帮助菜单提示列表样式。
+
+### Step 6：移除画布提示
+
+`MindMapCanvas` 不再渲染画布左上角 `canvas-help`，`App` 的画布点击例外判断同步移除该选择器。
+
+### Step 7：移除旧组件
 
 删除 `RecentFilesMenu.tsx` 和 `TemplateMenu.tsx`，确认没有其他文件引用它们。
 
@@ -106,6 +115,7 @@ function handleExit() {
 - 最近文件为空时继续显示“还没有最近文件”。
 - 无选中节点时，`视图` 菜单中备注入口禁用。
 - 截图模式不渲染 `Toolbar`，本功能不改变截图模式隐藏规则。
+- 帮助菜单只读展示，不接收任何业务回调。
 - 菜单和图标事件只报告动作，不修改文档逻辑。
 
 ## 验证计划
@@ -113,4 +123,5 @@ function handleExit() {
 1. 运行 `npm test`。
 2. 运行 `npm run build`。
 3. 运行 `npm audit`。
-4. 手动验证菜单互斥、文件子列表、5 个图标 tooltip、禁用态、退出确认和窄窗口单行布局。
+4. 手动验证菜单互斥、文件子列表、帮助使用提示、5 个图标 tooltip、禁用态、退出确认和窄窗口单行布局。
+5. 确认画布左上角不再显示快捷键提示。

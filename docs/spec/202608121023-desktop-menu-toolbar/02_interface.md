@@ -4,7 +4,7 @@
 
 - 路由：无；现有 Tauri 单窗口主界面。
 - 用途：重构顶部工具栏，让低频操作进入菜单，高频操作保留为图标。
-- 关键交互：菜单打开/关闭、菜单互斥、文件菜单子列表、高频图标操作、现有文件/编辑/视图流程。
+- 关键交互：菜单打开/关闭、菜单互斥、文件菜单子列表、帮助使用提示、高频图标操作、现有文件/编辑/视图流程。
 
 ## 组件树
 
@@ -16,7 +16,8 @@ App
 │   │   │   ├── Recent files list
 │   │   │   └── Template list
 │   │   ├── Edit menu
-│   │   └── View menu
+│   │   ├── View menu
+│   │   └── Help menu
 │   └── ToolbarActions（Toolbar 内部区域）
 │       ├── Undo icon button
 │       ├── Redo icon button
@@ -105,6 +106,22 @@ App
 ```text
 显示备注 / 隐藏备注
 截图模式
+```
+
+### 帮助
+
+```text
+使用提示
+- Enter 新建同级节点
+- Tab 新建子节点
+- Delete 删除选中节点
+- Ctrl + 拖拽 平移画布
+- 滚轮 缩放
+- 悬停节点 快速创建
+- 拖拽节点 调整结构
+- Ctrl+C / Ctrl+X / Ctrl+V 复制、剪切、粘贴
+- Ctrl+S 保存
+- Ctrl+Z / Ctrl+Y 撤销、重做
 ```
 
 ## 高频图标

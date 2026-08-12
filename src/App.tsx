@@ -951,7 +951,7 @@ export function App() {
     const target = event.target as HTMLElement | SVGElement;
     if (
       target !== event.currentTarget &&
-      (target.closest('.zoom-controls') || target.closest('.canvas-help'))
+      target.closest('.zoom-controls')
     ) {
       return;
     }

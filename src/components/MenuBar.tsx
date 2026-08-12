@@ -29,7 +29,7 @@ type MenuBarProps = {
   onExit: () => void;
 };
 
-type OpenMenu = 'file' | 'edit' | 'view' | null;
+type OpenMenu = 'file' | 'edit' | 'view' | 'help' | null;
 type FileSection = 'root' | 'recent' | 'template';
 
 export function MenuBar({
@@ -305,6 +305,45 @@ export function MenuBar({
               截图模式
             </button>
           </section>
+          </>
+        )}
+      </div>
+      <div className="menu-anchor">
+        <button
+          type="button"
+          className={`menu-button${openMenu === 'help' ? ' open' : ''}`}
+          aria-haspopup="menu"
+          aria-expanded={openMenu === 'help'}
+          onClick={() => toggleMenu('help')}
+        >
+          帮助
+        </button>
+        {openMenu === 'help' && (
+          <>
+            <button
+              type="button"
+              className="menu-backdrop"
+              aria-label="关闭帮助菜单"
+              onClick={closeMenus}
+            />
+            <section className="menu-dropdown help-menu" aria-label="帮助菜单">
+              <h2 className="help-heading">使用提示</h2>
+              <ul className="help-tips">
+                <li><kbd>Enter</kbd><span>新建同级节点</span></li>
+                <li><kbd>Tab</kbd><span>新建子节点</span></li>
+                <li><kbd>Delete</kbd><span>删除选中节点</span></li>
+                <li><kbd>Ctrl</kbd><span>按住并拖动画布可平移</span></li>
+                <li><span>滚轮</span><span>以鼠标位置为中心缩放</span></li>
+                <li><span>悬停节点</span><span>快速创建子节点或同级节点</span></li>
+                <li><span>拖拽节点</span><span>调整同级顺序或父子关系</span></li>
+                <li><kbd>Ctrl+C</kbd><span>复制节点及其子树</span></li>
+                <li><kbd>Ctrl+X</kbd><span>剪切节点及其子树</span></li>
+                <li><kbd>Ctrl+V</kbd><span>粘贴为当前节点的子节点</span></li>
+                <li><kbd>Ctrl+S</kbd><span>保存当前导图</span></li>
+                <li><kbd>Ctrl+Z</kbd><span>撤销上一步操作</span></li>
+                <li><kbd>Ctrl+Y</kbd><span>重做上一步操作</span></li>
+              </ul>
+            </section>
           </>
         )}
       </div>

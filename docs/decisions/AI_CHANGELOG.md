@@ -10,6 +10,8 @@
 - 引入 `lucide-react@1.31.0`（ISC License）；同时通过 `npm audit fix` 更新 Vite 传递依赖 `postcss` / `nanoid` 到安全版本。
 - 已验证 `npm run check`（9 个测试文件、90 个测试通过，TypeScript / Vite 生产构建通过）、`npm audit`（0 个漏洞），并通过 Chrome headless DOM 冒烟确认菜单栏、高频图标和 Lucide SVG 正常渲染。
 - 修复菜单遮罩继承全局 `button:hover` 蓝色背景的问题：`.menu-backdrop` 现在在 hover / focus-visible 下保持透明，不再出现覆盖操作区上部的蓝条。
+- 在菜单栏新增 `帮助` 菜单，提供节点编辑、画布操作、快速创建、拖拽整理、复制 / 剪切 / 粘贴、保存和撤销 / 重做的使用提示；同时移除画布左上角常驻快捷键提示。
+- 已验证 `npm run check` 通过，并确认 `canvas-help` 相关 JSX 与样式已移除。
 
 ## 2026-07-12
 

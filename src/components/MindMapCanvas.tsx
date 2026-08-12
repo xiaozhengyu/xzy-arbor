@@ -97,11 +97,6 @@ export function MindMapCanvas({
       onWheel={onWheel}
     >
       {!screenshotMode && (
-        <div className="canvas-help">
-          Enter 同级 · Tab 子级 · Delete 删除 · Ctrl + 拖拽画布平移
-        </div>
-      )}
-      {!screenshotMode && (
         <div className="zoom-controls">
           <button type="button" onClick={() => onZoom(-zoomStep)}>-</button>
           <span>{Math.round(viewport.zoom * 100)}%</span>
