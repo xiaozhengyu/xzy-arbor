@@ -124,6 +124,14 @@ button:disabled:hover {
   padding: 0;
 }
 
+.menu-backdrop:hover {
+  background: transparent;
+}
+
+.menu-backdrop:focus-visible {
+  outline: none;
+}
+
 .menu-dropdown {
   position: absolute;
   left: 0;

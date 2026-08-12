@@ -9,6 +9,7 @@
 - 删除不再使用的 `RecentFilesMenu.tsx` 与 `TemplateMenu.tsx`，将最近文件和模板列表展示逻辑收敛到 `MenuBar`。
 - 引入 `lucide-react@1.31.0`（ISC License）；同时通过 `npm audit fix` 更新 Vite 传递依赖 `postcss` / `nanoid` 到安全版本。
 - 已验证 `npm run check`（9 个测试文件、90 个测试通过，TypeScript / Vite 生产构建通过）、`npm audit`（0 个漏洞），并通过 Chrome headless DOM 冒烟确认菜单栏、高频图标和 Lucide SVG 正常渲染。
+- 修复菜单遮罩继承全局 `button:hover` 蓝色背景的问题：`.menu-backdrop` 现在在 hover / focus-visible 下保持透明，不再出现覆盖操作区上部的蓝条。
 
 ## 2026-07-12
 
