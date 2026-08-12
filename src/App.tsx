@@ -661,6 +661,10 @@ export function App() {
     requestDocumentAction({ type: 'new' });
   }
 
+  function handleExit() {
+    requestDocumentAction({ type: 'close' });
+  }
+
   function handleOpen() {
     requestDocumentAction({ type: 'open' });
   }
@@ -1077,6 +1081,7 @@ export function App() {
               setNoteOpen((open) => !open);
             }
           }}
+          onExit={handleExit}
         />
       )}
 

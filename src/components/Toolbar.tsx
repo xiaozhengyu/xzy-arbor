@@ -1,11 +1,16 @@
-import { useState } from 'react';
+import {
+  FoldVertical,
+  Redo2,
+  Save,
+  Undo2,
+  UnfoldVertical,
+} from 'lucide-react';
 import { RecentFileEntry } from '../lib/recentFiles';
 import {
   BuiltInTemplateId,
   BuiltInTemplateSummary,
 } from '../lib/templateDocuments';
-import { RecentFilesMenu } from './RecentFilesMenu';
-import { TemplateMenu } from './TemplateMenu';
+import { MenuBar } from './MenuBar';
 
 type ToolbarProps = {
   title: string;
@@ -28,6 +33,7 @@ type ToolbarProps = {
   onExportMarkdown: () => void | Promise<unknown>;
   onEnterScreenshotMode: () => void;
   onToggleNotes: () => void;
+  onExit: () => void;
 };
 
 export function Toolbar({
@@ -51,65 +57,83 @@ export function Toolbar({
   onExportMarkdown,
   onEnterScreenshotMode,
   onToggleNotes,
+  onExit,
 }: ToolbarProps) {
-  const [recentFilesOpen, setRecentFilesOpen] = useState(false);
-  const [templatesOpen, setTemplatesOpen] = useState(false);
-
-  function closeMenus() {
-    setRecentFilesOpen(false);
-    setTemplatesOpen(false);
-  }
-
   return (
     <header className="toolbar">
-      <div>
+      <MenuBar
+        canUndo={canUndo}
+        canRedo={canRedo}
+        hasSelectedNode={hasSelectedNode}
+        noteOpen={noteOpen}
+        recentFiles={recentFiles}
+        templates={templates}
+        onUndo={onUndo}
+        onRedo={onRedo}
+        onExpandAll={onExpandAll}
+        onCollapseAll={onCollapseAll}
+        onNew={onNew}
+        onOpen={onOpen}
+        onOpenRecent={onOpenRecent}
+        onSelectTemplate={onSelectTemplate}
+        onSave={onSave}
+        onSaveAs={onSaveAs}
+        onExportMarkdown={onExportMarkdown}
+        onEnterScreenshotMode={onEnterScreenshotMode}
+        onToggleNotes={onToggleNotes}
+        onExit={onExit}
+      />
+      <div className="toolbar-title">
         <h1>XZY Arbor</h1>
         <p>{title}</p>
       </div>
       <div className="toolbar-actions">
-        <button type="button" onClick={onUndo} disabled={!canUndo}>撤销</button>
-        <button type="button" onClick={onRedo} disabled={!canRedo}>重做</button>
-        <button type="button" onClick={onExpandAll}>展开全部</button>
-        <button type="button" onClick={onCollapseAll}>折叠全部</button>
-        <button type="button" onClick={() => { closeMenus(); onNew(); }}>新建</button>
-        <button type="button" onClick={() => { closeMenus(); onOpen(); }}>打开</button>
-        <RecentFilesMenu
-          open={recentFilesOpen}
-          entries={recentFiles}
-          onToggle={() => {
-            setTemplatesOpen(false);
-            setRecentFilesOpen((open) => !open);
-          }}
-          onClose={() => setRecentFilesOpen(false)}
-          onOpenRecent={(path) => {
-            closeMenus();
-            onOpenRecent(path);
-          }}
-        />
-        <TemplateMenu
-          open={templatesOpen}
-          templates={templates}
-          onToggle={() => {
-            setRecentFilesOpen(false);
-            setTemplatesOpen((open) => !open);
-          }}
-          onClose={() => setTemplatesOpen(false)}
-          onSelectTemplate={(templateId) => {
-            closeMenus();
-            onSelectTemplate(templateId);
-          }}
-        />
-        <button type="button" onClick={() => void onSave()}>保存</button>
-        <button type="button" onClick={() => void onSaveAs()}>另存为</button>
-        <button type="button" onClick={() => void onExportMarkdown()}>导出 Markdown</button>
-        <button type="button" onClick={onEnterScreenshotMode}>截图模式</button>
         <button
           type="button"
-          className="toolbar-muted-button"
-          disabled={!hasSelectedNode}
-          onClick={onToggleNotes}
+          className="toolbar-icon-button"
+          disabled={!canUndo}
+          title="撤销"
+          aria-label="撤销"
+          onClick={onUndo}
         >
-          {noteOpen ? '隐藏备注' : '显示备注'}
+          <Undo2 aria-hidden="true" size={17} />
+        </button>
+        <button
+          type="button"
+          className="toolbar-icon-button"
+          disabled={!canRedo}
+          title="重做"
+          aria-label="重做"
+          onClick={onRedo}
+        >
+          <Redo2 aria-hidden="true" size={17} />
+        </button>
+        <button
+          type="button"
+          className="toolbar-icon-button"
+          title="展开全部"
+          aria-label="展开全部"
+          onClick={onExpandAll}
+        >
+          <UnfoldVertical aria-hidden="true" size={17} />
+        </button>
+        <button
+          type="button"
+          className="toolbar-icon-button"
+          title="折叠全部"
+          aria-label="折叠全部"
+          onClick={onCollapseAll}
+        >
+          <FoldVertical aria-hidden="true" size={17} />
+        </button>
+        <button
+          type="button"
+          className="toolbar-icon-button toolbar-save-button"
+          title="保存"
+          aria-label="保存"
+          onClick={() => void onSave()}
+        >
+          <Save aria-hidden="true" size={17} />
         </button>
       </div>
     </header>

@@ -1,5 +1,15 @@
 # AI 变更日志
 
+## 2026-08-12
+
+- 新增桌面菜单栏工具栏设计文档与 `docs/spec/202608121023-desktop-menu-toolbar` 规格三件套，将低频操作从顶部平铺按钮迁入 `文件`、`编辑`、`视图` 菜单。
+- 新增 `src/components/MenuBar.tsx`：负责菜单互斥、文件菜单根页面、最近文件子列表和模板子列表；`Toolbar` 改为“菜单 + 文档标题 + 高频图标”结构。
+- 顶栏高频按钮改为 `lucide-react` 开源图标：撤销、重做、展开全部、折叠全部、保存；图标按钮保留 `title`、`aria-label` 和禁用态。
+- 文件菜单新增“退出”入口，通过既有未保存确认流程执行关闭；最近文件和模板入口迁移到文件菜单，数据流不变。
+- 删除不再使用的 `RecentFilesMenu.tsx` 与 `TemplateMenu.tsx`，将最近文件和模板列表展示逻辑收敛到 `MenuBar`。
+- 引入 `lucide-react@1.31.0`（ISC License）；同时通过 `npm audit fix` 更新 Vite 传递依赖 `postcss` / `nanoid` 到安全版本。
+- 已验证 `npm run check`（9 个测试文件、90 个测试通过，TypeScript / Vite 生产构建通过）、`npm audit`（0 个漏洞），并通过 Chrome headless DOM 冒烟确认菜单栏、高频图标和 Lucide SVG 正常渲染。
+
 ## 2026-07-12
 
 - 新增 P3 工程质量补强设计与规格三件套，采用“测试基线 → 文件边界 → 组件拆分 → 工程门禁与审计”的风险优先顺序。

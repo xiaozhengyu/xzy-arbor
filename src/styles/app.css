@@ -77,91 +77,195 @@ button:disabled:hover {
 .toolbar {
   position: relative;
   z-index: 15;
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
-  justify-content: space-between;
-  gap: 24px;
-  padding: 14px 20px;
+  gap: 16px;
+  padding: 10px 16px;
   background: rgba(255, 255, 255, 0.92);
   border-bottom: 1px solid #cbd5e1;
   backdrop-filter: blur(16px);
 }
 
-.toolbar h1 {
+.menu-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.menu-anchor {
+  position: relative;
+}
+
+.menu-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 30px;
+  border-radius: 8px;
+  background: transparent;
+  color: #334155;
+  font-weight: 600;
+  padding: 0 10px;
+}
+
+.menu-button:hover,
+.menu-button.open {
+  background: #e2e8f0;
+}
+
+.menu-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9;
+  border-radius: 0;
+  background: transparent;
+  padding: 0;
+}
+
+.menu-dropdown {
+  position: absolute;
+  left: 0;
+  top: calc(100% + 8px);
+  z-index: 10;
+  display: grid;
+  min-width: 220px;
+  max-height: min(420px, calc(100vh - 90px));
+  overflow-y: auto;
+  gap: 2px;
+  border: 1px solid #dbe3ef;
+  border-radius: 12px;
+  background: white;
+  box-shadow: 0 18px 48px rgba(15, 23, 42, 0.18);
+  padding: 8px;
+}
+
+.file-menu {
+  min-width: 240px;
+}
+
+.menu-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 32px;
+  border-radius: 8px;
+  background: transparent;
+  color: #0f172a;
+  font-weight: 600;
+  padding: 0 10px;
+  text-align: left;
+}
+
+.menu-item:hover {
+  background: #eef2f7;
+}
+
+.menu-item:disabled {
+  background: transparent;
+  color: #94a3b8;
+  cursor: not-allowed;
+}
+
+.menu-submenu-trigger {
+  color: #334155;
+}
+
+.menu-separator {
+  height: 1px;
+  margin: 4px 8px;
+  background: #e2e8f0;
+}
+
+.menu-back-link {
+  justify-self: start;
+  border-radius: 8px;
+  background: transparent;
+  color: #2563eb;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 6px 10px;
+}
+
+.menu-back-link:hover {
+  background: #eef2f7;
+}
+
+.menu-list-section {
+  display: grid;
+  gap: 8px;
+  padding: 6px 0;
+}
+
+.toolbar-title {
+  display: grid;
+  min-width: 0;
+  max-width: min(420px, 40vw);
+  justify-items: center;
+  gap: 2px;
+  text-align: center;
+}
+
+.toolbar-title h1 {
   margin: 0;
-  font-size: 20px;
+  font-size: 16px;
   letter-spacing: 0.02em;
 }
 
-.toolbar p {
-  margin: 3px 0 0;
+.toolbar-title p {
+  max-width: 100%;
+  margin: 0;
+  overflow: hidden;
   color: #64748b;
-  font-size: 13px;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .toolbar-actions {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
+  justify-content: flex-end;
+  gap: 6px;
+  min-width: 0;
 }
 
-.toolbar-muted-button {
-  background: #475569;
-}
-
-.toolbar-muted-button:hover {
-  background: #334155;
-}
-
-.recent-files-menu {
-  position: relative;
-}
-
-.template-menu {
-  position: relative;
-}
-
-.recent-files-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 9;
-  background: transparent;
+.toolbar-icon-button {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border-radius: 8px;
+  background: #eef2f7;
+  color: #334155;
   padding: 0;
 }
 
-.recent-files-panel {
-  position: absolute;
-  right: 0;
-  top: calc(100% + 10px);
-  z-index: 10;
-  display: grid;
-  width: min(360px, calc(100vw - 40px));
-  max-height: 320px;
-  overflow-y: auto;
-  gap: 8px;
-  border: 1px solid #dbe3ef;
-  border-radius: 18px;
-  background: white;
-  box-shadow: 0 18px 48px rgba(15, 23, 42, 0.18);
-  padding: 10px;
+.toolbar-icon-button:hover {
+  background: #dbe3ef;
 }
 
-.template-panel {
-  position: absolute;
-  right: 0;
-  top: calc(100% + 10px);
-  z-index: 10;
-  display: grid;
-  width: min(380px, calc(100vw - 40px));
-  max-height: 360px;
-  overflow-y: auto;
-  gap: 8px;
-  border: 1px solid #dbe3ef;
-  border-radius: 18px;
-  background: white;
-  box-shadow: 0 18px 48px rgba(15, 23, 42, 0.18);
-  padding: 10px;
+.toolbar-icon-button:disabled {
+  background: #e2e8f0;
+  color: #94a3b8;
+  cursor: not-allowed;
+}
+
+.toolbar-icon-button:disabled:hover {
+  background: #e2e8f0;
+}
+
+.toolbar-save-button,
+.toolbar-save-button:hover,
+.toolbar-save-button:disabled {
+  background: #2563eb;
+  color: white;
+}
+
+.toolbar-save-button:hover {
+  background: #1d4ed8;
 }
 
 .recent-files-empty {
@@ -237,7 +341,6 @@ button:disabled:hover {
   white-space: nowrap;
   padding: 3px 8px;
 }
-
 .workspace {
   display: grid;
   min-height: 0;
