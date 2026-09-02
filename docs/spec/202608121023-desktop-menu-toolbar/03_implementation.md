@@ -36,7 +36,7 @@
 
 ```text
 Toolbar
-├── openMenu: 'file' | 'edit' | 'view' | null
+├── openMenu: 'file' | 'edit' | 'view' | 'help' | null
 ├── fileSection: 'root' | 'recent' | 'template'
 ├── MenuBar
 └── ToolbarActions（图标按钮）

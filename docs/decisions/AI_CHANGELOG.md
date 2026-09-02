@@ -1,5 +1,13 @@
 # AI 变更日志
 
+## 2026-09-02
+
+- 刷新 `package-lock.json`，将构建期 `browserslist` 从 `4.28.4` 更新到 `4.28.8`，同步更新其浏览器数据依赖；未修改 `package.json`。
+- 已验证 `npm run check`（9 个测试文件、90 个测试通过，TypeScript / Vite 生产构建通过）和 `npm audit`（0 个漏洞）。
+- 已重新执行 `npm run tauri -- build`，release 应用本体、Windows MSI 和 NSIS 安装包均构建成功。
+- 使用当前 `src-tauri/target/release` 构建产物完成关键桌面冒烟：启动/重启、新建、文件/编辑/视图/帮助菜单、模板列表、保存/打开、最近文件跨重启与失效清理、未保存取消/放弃、非法版本文件保护和截图模式进入/退出均通过。
+- 已将关键冒烟结果写入 `docs/release-validation-checklist.md`；完整 S01–S24 尚未全部执行，空白项目仍需正式发布前补齐。冒烟产生的临时导图文件已清理。
+
 ## 2026-08-12
 
 - 新增桌面菜单栏工具栏设计文档与 `docs/spec/202608121023-desktop-menu-toolbar` 规格三件套，将低频操作从顶部平铺按钮迁入 `文件`、`编辑`、`视图` 菜单。
